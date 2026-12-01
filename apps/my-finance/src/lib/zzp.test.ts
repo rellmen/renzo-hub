@@ -1,5 +1,5 @@
 import {describe,expect,it} from "vitest";
-import {clientCode,invoiceDisplayStatus,invoiceTotals,nextInvoiceNumber,quarterDeadline,quarterOf,quarterRange,validateInvoice,vatFromGross,vatQuarter,vatQuarters,yearSummary,hoursByWeek,type Invoice,type Expense} from "./zzp";
+import {clock,entryFromTimer,fromLocal,hoursBetween,localDate,localTime,clientCode,invoiceDisplayStatus,invoiceTotals,nextInvoiceNumber,quarterDeadline,quarterOf,quarterRange,validateInvoice,vatFromGross,vatQuarter,vatQuarters,yearSummary,hoursByWeek,type Invoice,type Expense} from "./zzp";
 
 const inv=(o:Partial<Invoice>={}):Invoice=>({number:"NOD-EVO-2026-001",client:{name:"Evologix B.V."},issue_date:"2026-11-27",due_date:"2026-12-11",
  lines:[{description:"Koeriersdiensten",quantity:40,unit:"h",price:25}],vat_rate:21,status:"sent",...o});
@@ -72,5 +72,29 @@ describe("ritmo de horas",()=>{
  it("se calcula desde el inicio de actividad si empezó ese año",()=>{
   const y=yearSummary("2026",[],[],[{date:"2026-09-10",hours:61,kind:"facturable"}],[],{ib_reserve_pct:30,started:"2026-09-01"},"2026-09-30");
   expect(y.hoursPace).toBe(248.07); // 61 h en 30 días × 122 días de actividad del año
+ });
+});
+
+describe("temporizador",()=>{
+ it("convierte hora local de Ámsterdam con horario de invierno y verano",()=>{
+  expect(fromLocal("2026-12-01","09:30")).toBe("2026-12-01T08:30:00.000Z");
+  expect(fromLocal("2026-07-01","09:30")).toBe("2026-07-01T07:30:00.000Z");
+  expect(localTime("2026-12-01T08:30:00.000Z")).toBe("09:30");
+  expect(localDate("2026-12-01T23:30:00.000Z")).toBe("2026-12-02");
+ });
+ it("calcula horas a minutos y el reloj",()=>{
+  expect(hoursBetween("2026-12-01T08:00:00Z","2026-12-01T12:45:00Z")).toBe(4.75);
+  expect(hoursBetween("2026-12-01T08:00:00Z","2026-12-01T08:20:00Z")).toBe(0.33);
+  expect(clock(3723000)).toBe("01:02:03");
+ });
+ it("crea el registro con inicio y fin; la fecha es la del inicio",()=>{
+  const r=entryFromTimer({started_at:"2026-11-30T21:00:00Z",kind:"facturable",note:"Isero"},"2026-11-30T21:00:00Z","2026-11-30T23:30:00Z");
+  expect(r.error).toBeNull();expect(r.entry).toMatchObject({date:"2026-11-30",hours:2.5,kind:"facturable",start:"2026-11-30T21:00:00Z"});
+ });
+ it("rechaza fin anterior, más de 16 h y futuro",()=>{
+  const t={started_at:"2026-11-30T08:00:00Z",kind:"facturable" as const};
+  expect(entryFromTimer(t,"2026-11-30T08:00:00Z","2026-11-30T07:00:00Z").error).toMatch(/posterior/);
+  expect(entryFromTimer(t,"2026-11-30T08:00:00Z","2026-12-01T08:00:00Z").error).toMatch(/16 h/);
+  expect(entryFromTimer(t,"2099-01-01T08:00:00Z","2099-01-01T09:00:00Z").error).toMatch(/futuro/);
  });
 });

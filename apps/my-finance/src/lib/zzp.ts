@@ -37,7 +37,9 @@ export type Expense = {
   vat_amount: number;
   category: string;
 };
-export type HoursEntry = { date: string; hours: number; kind: HoursKind; client?: string; note?: string };
+export type HoursEntry = { date: string; hours: number; kind: HoursKind; client?: string; note?: string; start?: string; end?: string };
+/** Temporizador en marcha (uno como máximo). started_at en ISO UTC. */
+export type Timer = { started_at: string; kind: HoursKind; note?: string };
 export type HoursKind = "facturable" | "administracion" | "captacion" | "formacion" | "otros";
 export const HOURS_KINDS: Record<HoursKind, string> = {
   facturable: "Trabajo para clientes",
@@ -316,4 +318,53 @@ export function hoursByWeek(hours: HoursEntry[], today: string, n = 12) {
     week: w,
     hours: round2(hours.filter((h) => isIsoDate(h.date) && monday(h.date) === w).reduce((s, h) => s + (Number(h.hours) || 0), 0)),
   }));
+}
+
+/* ---------- Temporizador ---------- */
+export const TIMER_MAX_HOURS = 16;
+const TZ = "Europe/Amsterdam";
+/** Fecha local (Ámsterdam) YYYY-MM-DD de un instante. */
+export function localDate(iso: string) {
+  const p = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date(iso));
+  const g = (t: string) => p.find((x) => x.type === t)?.value || "";
+  return `${g("year")}-${g("month")}-${g("day")}`;
+}
+/** Hora local (Ámsterdam) HH:MM de un instante. */
+export function localTime(iso: string) {
+  return new Intl.DateTimeFormat("es-ES", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(iso));
+}
+/** Convierte fecha y hora locales de Ámsterdam ("2026-12-01", "09:30") a ISO UTC, con horario de verano. */
+export function fromLocal(date: string, time: string) {
+  const [y, m, d] = date.split("-").map(Number);
+  const [hh, mm] = time.split(":").map(Number);
+  const guess = Date.UTC(y!, m! - 1, d!, hh!, mm!);
+  // Desfase de Ámsterdam en ese momento (1 h en invierno, 2 h en verano).
+  const off = (t: number) => {
+    const p = new Intl.DateTimeFormat("en-US", { timeZone: TZ, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).formatToParts(new Date(t));
+    const g = (k: string) => Number(p.find((x) => x.type === k)?.value);
+    return Date.UTC(g("year"), g("month") - 1, g("day"), g("hour"), g("minute")) - t;
+  };
+  let t = guess - off(guess);
+  t = guess - off(t);
+  return new Date(t).toISOString();
+}
+/** Horas entre dos instantes, redondeadas a minutos (2 decimales). */
+export function hoursBetween(startIso: string, endIso: string) {
+  const ms = Date.parse(endIso) - Date.parse(startIso);
+  if (!Number.isFinite(ms) || ms <= 0) return 0;
+  return round2(Math.round(ms / 60000) / 60);
+}
+/** hh:mm:ss transcurrido para el reloj. */
+export function clock(ms: number) {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${p(Math.floor(s / 3600))}:${p(Math.floor((s % 3600) / 60))}:${p(s % 60)}`;
+}
+/** Registro de horas a partir del temporizador (y de las horas corregidas a mano, si las hay). */
+export function entryFromTimer(t: Timer, startIso: string, endIso: string): { entry: HoursEntry | null; error: string | null } {
+  const hours = hoursBetween(startIso, endIso);
+  if (!(hours > 0)) return { entry: null, error: "La hora de fin debe ser posterior a la de inicio." };
+  if (hours > TIMER_MAX_HOURS) return { entry: null, error: `Más de ${TIMER_MAX_HOURS} h seguidas: revisa la hora de inicio o de fin.` };
+  if (Date.parse(endIso) > Date.now() + 60000) return { entry: null, error: "La hora de fin no puede estar en el futuro." };
+  return { entry: { date: localDate(startIso), hours, kind: t.kind, note: t.note || "", start: startIso, end: endIso }, error: null };
 }

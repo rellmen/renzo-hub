@@ -4,6 +4,7 @@ import {ArrowLeftRight,Briefcase,Building2,Home,Landmark,RefreshCw,Settings} fro
 import {useIsFetching,useQueryClient} from "@tanstack/react-query";
 import {cn} from "~/lib/format";
 import {useSession} from "~/hooks/data";
+import {TimerPill} from "~/components/TimerCard";
 
 export const NAV=[
   {to:"/",label:"Inicio",icon:Home},
@@ -52,11 +53,12 @@ export function Shell(){
       <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-hairline bg-background/80 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-xl lg:hidden">
         <div className="flex h-14 items-center"><Wordmark className="scale-90 origin-left"/></div>
         <div className="flex items-center gap-1.5">
+          <TimerPill/>
           <RefreshButton/>
           <NavLink to="/ajustes" aria-label="Ajustes" className="icon-btn h-10 w-10"><Settings className="h-4 w-4"/></NavLink>
         </div>
       </header>
-      <div className="hidden justify-end gap-2 px-8 pt-6 lg:flex"><RefreshButton/></div>
+      <div className="hidden justify-end gap-2 px-8 pt-6 lg:flex"><TimerPill/><RefreshButton/></div>
 
       <main className="mx-auto w-full max-w-[1240px] px-4 pt-4 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6 lg:px-8 lg:pt-2 lg:pb-12">
         <Outlet/>

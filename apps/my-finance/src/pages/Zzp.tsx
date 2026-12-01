@@ -11,6 +11,8 @@ import {addDays,DEFAULT_SETTINGS,EXPENSE_CATEGORIES,HOURS_KINDS,HOURS_TARGET,inv
   type Expense,type HoursEntry,type HoursKind,type Invoice,type InvoiceLine,type InvoiceStatus,type VatRate} from "~/lib/zzp";
 import {deleteZzp,markVatFiled,saveZzp,type Row,type ZzpData} from "~/lib/zzp-records";
 import {downloadInvoice} from "~/lib/invoice-pdf";
+import {TimerCard} from "~/components/TimerCard";
+import {fromLocal,hoursBetween,localTime} from "~/lib/zzp";
 
 const TAB_IDS=["resumen","facturas","gastos","btw","horas"] as const;
 const statusTone=(s:InvoiceStatus|"overdue")=>s==="paid"?"good":s==="overdue"?"bad":s==="sent"?"info":s==="cancelled"?"neutral":"warn";
@@ -39,6 +41,7 @@ export function Zzp(){
     {zzp.error&&<Notice tone="error">No se pudieron cargar tus datos ZZP.</Notice>}
     {d&&!d.settings&&<Notice tone="warn">Completa los datos de tu empresa (KVK, btw-id, IBAN) en <Link to="/ajustes" className="text-gold underline">Ajustes</Link> para que tus facturas en PDF salgan completas.</Notice>}
     {d&&derived&&<>
+      {(tab==="resumen"||tab==="horas")&&<TimerCard compact={tab==="resumen"}/>}
       {tab==="resumen"&&<Resumen d={d} x={derived} setTab={setTab}/>}
       {tab==="facturas"&&<Facturas d={d}/>}
       {tab==="gastos"&&<Gastos d={d}/>}
@@ -317,6 +320,10 @@ function Btw({d,quarters}:{d:ZzpData;quarters:ReturnType<typeof vatQuarters>}){
 function Horas({d,year}:{d:ZzpData;year:ReturnType<typeof yearSummary>}){
   const {client,uid}=useSession();const run=useZzpMutation();const today=todayAms();
   const [h,setH]=useState<HoursEntry>({date:today,hours:1,kind:"facturable",client:"",note:""});
+  const [mode,setMode]=useState<"horas"|"rango">("rango");
+  const [from,setFrom]=useState("09:00");const [to,setTo]=useState("13:00");
+  // Desde–hasta en hora de Ámsterdam; si el fin es anterior al inicio, termina al día siguiente.
+  const range=(()=>{const s=fromLocal(h.date,from);let e=fromLocal(h.date,to);if(Date.parse(e)<=Date.parse(s))e=new Date(Date.parse(e)+864e5).toISOString();return {s,e,hours:hoursBetween(s,e)};})();
   const [err,setErr]=useState("");const [ok,setOk]=useState("");
   const entries=d.hours.map(r=>r.payload);
   const weeks=hoursByWeek(entries,today,12).map(w=>({key:w.week,label:dayShort(w.week),v:w.hours,color:"var(--series-3)",note:"Horas"}));
@@ -324,9 +331,11 @@ function Horas({d,year}:{d:ZzpData;year:ReturnType<typeof yearSummary>}){
   const cumulative=useMemo(()=>{let acc=0;return Array.from({length:Number(today.slice(5,7))},(_,k)=>{const m=`${y}-${String(k+1).padStart(2,"0")}`;
     acc+=entries.filter(e=>e.date.startsWith(m)).reduce((s,e)=>s+e.hours,0);return {key:m,label:monthShort(m),v:round2(acc)};});},[entries,today,y]);
   const byKind=Object.entries(HOURS_KINDS).map(([k,label])=>({k,label,v:round2(entries.filter(e=>e.date.startsWith(y)&&e.kind===k).reduce((s,e)=>s+e.hours,0))})).filter(x=>x.v>0);
-  const add=useMutation({mutationFn:async()=>{if(!(h.hours>0&&h.hours<=24))throw Error("Horas entre 0 y 24.");
-    await run(()=>saveZzp(client!,uid,"zzp_hours",{...h,hours:round2(h.hours)},null));},
-    onSuccess:()=>{setOk(`${h.hours} h guardadas.`);setH(v=>({...v,hours:1,note:""}));},onError:e=>setErr(e instanceof Error?e.message:"No se pudo guardar.")});
+  const add=useMutation({mutationFn:async()=>{
+    const entry:HoursEntry=mode==="rango"?{...h,hours:range.hours,start:range.s,end:range.e}:{...h,hours:round2(h.hours)};
+    if(!(entry.hours>0&&entry.hours<=24))throw Error("Horas entre 0 y 24.");
+    await run(()=>saveZzp(client!,uid,"zzp_hours",entry,null));return entry.hours;},
+    onSuccess:(n)=>{setOk(`${n.toLocaleString("es-ES")} h guardadas.`);setH(v=>({...v,hours:1,note:""}));},onError:e=>setErr(e instanceof Error?e.message:"No se pudo guardar.")});
   const recent=[...d.hours].sort((a,b)=>b.payload.date.localeCompare(a.payload.date)).slice(0,12);
   return <div className="space-y-4">
     <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
@@ -338,12 +347,15 @@ function Horas({d,year}:{d:ZzpData;year:ReturnType<typeof yearSummary>}){
     </div>
     <Notice tone="warn">Para la zelfstandigenaftrek necesitas {HOURS_TARGET} h al año en Nodalys. Las horas indirectas (administración, captación, formación) también cuentan. Con DHL a tiempo completo es muy difícil llegar, así que la app no descuenta esa deducción.</Notice>
     <div className="grid gap-4 lg:grid-cols-[1fr_1.2fr]">
-      <Card eyebrow="Registrar" title="Añadir horas">
+      <Card eyebrow="A mano" title="Añadir horas sin temporizador">
         <form className="space-y-3" onSubmit={e=>{e.preventDefault();setErr("");setOk("");add.mutate();}}>
-          <div className="grid grid-cols-2 gap-3">
-            <label><span className="label">Fecha</span><input type="date" className="field" value={h.date} max={today} onChange={e=>setH({...h,date:e.target.value})}/></label>
-            <label><span className="label">Horas</span><input type="number" inputMode="decimal" className="field" step="0.25" min="0.25" max="24" value={h.hours} onChange={e=>setH({...h,hours:Number(e.target.value)})}/></label>
-          </div>
+          <Segmented label="Cómo registrar" value={mode} onChange={setMode} options={[{id:"rango",label:"Desde – hasta"},{id:"horas",label:"Total de horas"}]}/>
+          <label className="block"><span className="label">Fecha</span><input type="date" className="field" value={h.date} max={today} onChange={e=>setH({...h,date:e.target.value})}/></label>
+          {mode==="rango"?<div className="grid grid-cols-2 gap-3">
+            <label><span className="label">Desde</span><input type="time" className="field" value={from} onChange={e=>setFrom(e.target.value)}/></label>
+            <label><span className="label">Hasta</span><input type="time" className="field" value={to} onChange={e=>setTo(e.target.value)}/></label>
+            <p className="col-span-2 text-xs text-muted-foreground">= <strong className="text-foreground">{range.hours.toLocaleString("es-ES")} h</strong>{Date.parse(range.e)-Date.parse(range.s)>0&&to<=from?" (termina al día siguiente)":""}</p>
+          </div>:<label className="block"><span className="label">Horas</span><input type="number" inputMode="decimal" className="field" step="0.25" min="0.25" max="24" value={h.hours} onChange={e=>setH({...h,hours:Number(e.target.value)})}/></label>}
           <label className="block"><span className="label">Tipo</span><select className="field" value={h.kind} onChange={e=>setH({...h,kind:e.target.value as HoursKind})}>
             {Object.entries(HOURS_KINDS).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
           <label className="block"><span className="label">Nota (opcional)</span><input className="field" value={h.note||""} onChange={e=>setH({...h,note:e.target.value})} placeholder="Ruta Isero, web, propuesta…"/></label>
@@ -359,8 +371,9 @@ function Horas({d,year}:{d:ZzpData;year:ReturnType<typeof yearSummary>}){
     <Card eyebrow="Últimas 12 semanas" title="Horas por semana"><Bars data={weeks} label="Horas" height={170} format={v=>`${v} h`}/></Card>
     {recent.length>0&&<Card eyebrow="Registro" title="Últimas entradas" pad={false}>
       <ul className="divide-y divide-hairline">{recent.map(r=><li key={r.id} className="flex items-center gap-3 px-4 py-2.5 text-sm sm:px-5">
-        <span className="tabular w-14 font-semibold">{r.payload.hours} h</span>
-        <span className="min-w-0 flex-1 truncate">{HOURS_KINDS[r.payload.kind]}{r.payload.note?` · ${r.payload.note}`:""}</span>
+        <span className="tabular w-14 font-semibold">{r.payload.hours.toLocaleString("es-ES")} h</span>
+        <span className="min-w-0 flex-1 truncate">{HOURS_KINDS[r.payload.kind]}{r.payload.note?` · ${r.payload.note}`:""}
+          {r.payload.start&&r.payload.end&&<span className="block text-[11px] text-muted-foreground">{localTime(r.payload.start)} – {localTime(r.payload.end)}</span>}</span>
         <span className="text-xs text-muted-foreground">{dayShort(r.payload.date)}</span>
         <button type="button" className={cn("icon-btn h-8 w-8")} aria-label="Borrar" onClick={()=>{if(confirm("¿Borrar esta entrada?"))run(()=>deleteZzp(client!,uid,r as Row<unknown>)).catch(e=>setErr(e.message));}}><Trash2 className="h-3.5 w-3.5"/></button>
       </li>)}</ul>

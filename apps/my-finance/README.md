@@ -11,7 +11,7 @@ Supabase, Turnos dentro de Ingresos, facturas ZZP creadas aquí con PDF, repo a 
 | Inicio | ¿Cómo voy este mes? | Balance del mes, ingresos/gastos 6 meses, gasto por categoría, presupuesto de la semana, nómina DHL, cargos fijos, lo que hay que apartar del ZZP, cierre del mes |
 | Movimientos | ¿En qué se va el dinero? | Categorías (editar uno o todos los de un comercio), Fijos, Presupuesto (mié a mar), Reglas, Importar ING/Revolut |
 | Ingresos | ¿Cuánto entra y cuadra? | Resumen (neto por mes, semana a semana, conciliación con el banco, otros ingresos), Nóminas (revisión y PDF), Subir nómina, Turnos |
-| ZZP | ¿Cuánto gano de verdad y cuánto debo? | Resumen, Facturas (serie NOD-CLI-AAAA-NNN, PDF), Gastos con BTW, BTW por trimestre (plazo y marca de declarado), Horas (urencriterium 1.225 h) |
+| ZZP | ¿Cuánto gano de verdad y cuánto debo? | Resumen, Facturas (serie NOD-CLI-AAAA-NNN, PDF), Gastos con BTW, BTW por trimestre (plazo y marca de declarado), Horas con temporizador Empezar/Terminar y registro a mano desde-hasta (urencriterium 1.225 h) |
 | Patrimonio | ¿Cuánto tengo? | Patrimonio neto y su evolución, cuentas, inversiones y deudas, objetivos |
 | Ajustes | | Datos de la empresa para las facturas, % de reserva, sesión |
 
@@ -25,7 +25,7 @@ Móvil: barra inferior de 5 pestañas. Ordenador (≥1024 px): barra lateral y p
   Las claves de React Query son las mismas que en Rise.
 - ZZP: `src/lib/zzp.ts` (lógica pura, tests) y `src/lib/zzp-records.ts` (lectura/escritura).
   Registros en `hub_records` con `domain = money` y `record_type` `zzp_settings`, `zzp_invoice`,
-  `zzp_expense`, `zzp_hours`, `zzp_vat_filing`. **Sin migraciones**: RLS por dueño existente.
+  `zzp_expense`, `zzp_hours`, `zzp_vat_filing`, `zzp_timer` (temporizador en marcha, uno como máximo, id estable). **Sin migraciones**: RLS por dueño existente.
   Escrituras con control de versión (`updated_at`); ajustes y BTW declarado con id estable.
 - Facturas en PDF generadas en el navegador (`src/lib/invoice-pdf.ts`, jsPDF).
 - Gráficas: paleta validada con la guía de visualización (modo oscuro, todo PASS).
