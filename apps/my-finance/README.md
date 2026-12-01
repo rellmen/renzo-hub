@@ -32,7 +32,7 @@ Móvil: barra inferior de 5 pestañas. Ordenador (≥1024 px): barra lateral y p
 
 ## Entornos
 
-- Producción prevista: Vercel `rise-my-finance` (raíz `apps/my-finance`), dominio `rise-my-finance.vercel.app`, Supabase `mgncykyrhavpepfggmng`.
+- Proyecto Vercel `rise-my-finance` (prj_SthvcQHzqLa1SbqaP981b3PUMH0J), creado el 01-12-2026 con variables de Preview apuntando a staging. Producción prevista (raíz `apps/my-finance`), dominio `rise-my-finance.vercel.app`, Supabase `mgncykyrhavpepfggmng`.
 - Previews: cualquier `rise-my-finance-*.vercel.app` se trata como staging (`nocturne-environment.mjs`) y solo acepta Supabase staging `zpueziugbezqxompwsol`.
 - Variables: `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` del entorno; `SUPABASE_SECRET_KEY` solo si se quiere subir nóminas desde esta app.
 
