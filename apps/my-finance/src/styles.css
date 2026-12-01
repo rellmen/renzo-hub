@@ -1,0 +1,40 @@
+/* My Finance usa el sistema de diseño Nocturne de Rise (mismos tokens, tipografías y utilidades). */
+@import "../../rise-react/src/styles.css";
+@source "./";
+
+/* Paleta de datos validada (dataviz/validate_palette.js, modo oscuro, superficie #141118: todo PASS).
+   Orden fijo: el color sigue a la entidad, nunca a su posición. */
+:root {
+  --series-1: #338ced; /* ingresos */
+  --series-2: #e76624; /* gastos */
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --series-5: #e24d8b;
+  --series-6: #0aac23;
+  --series-7: #9887ef;
+  --series-8: #eb6263;
+  --series-other: #6f6878;
+  --status-good: #0aac23;
+  --status-warning: #fbb315;
+  --status-serious: #f18a59;
+  --status-critical: #dc3c3d;
+  --chart-grid: oklch(0.87 0.012 320 / 8%);
+  --chart-axis: oklch(0.7 0.02 320);
+}
+html, body { min-height: 100%; }
+body { padding-bottom: env(safe-area-inset-bottom); }
+.tabular { font-variant-numeric: tabular-nums; }
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.recharts-wrapper *:focus { outline: none; }
+input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.85); }
+@layer components {
+.field {
+  display: block; width: 100%; min-height: 44px; border-radius: 0.75rem;
+  border: 1px solid var(--input); background: var(--obsidian); padding: 0 0.85rem;
+  color: var(--foreground); font-size: 0.9rem;
+}
+.field:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+textarea.field { padding: 0.6rem 0.85rem; min-height: 80px; }
+.label { display: block; font-size: 0.75rem; color: var(--muted-foreground); margin-bottom: 0.3rem; }
+}

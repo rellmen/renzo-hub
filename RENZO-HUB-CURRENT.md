@@ -1,5 +1,16 @@
 # RISE HUB (antes Renzo Hub) · versión vigente
 
+## My Finance · app independiente · 1 diciembre 2026 · PR hacia staging
+
+Decisión de Renzo (01-12-2026): separar Rise en apps personales independientes; la primera es **My Finance** (después Academy). Opción A en todo: carpeta `apps/my-finance` en este repo con dominio propio, misma base Supabase, Turnos dentro de Ingresos, facturas ZZP creadas en la app, repo a privado.
+
+- Pestañas: Inicio · Movimientos · Ingresos · ZZP · Patrimonio (+ Ajustes). Móvil con barra inferior; ordenador con barra lateral. Gráficas Recharts con paleta validada.
+- Reutiliza la capa de datos y componentes de Rise (`apps/rise-react/src`) sin copiarlos; mismas claves de React Query.
+- **ZZP nuevo** sin migraciones: `hub_records` money/`zzp_settings|zzp_invoice|zzp_expense|zzp_hours|zzp_vat_filing`. Facturas con serie NOD-CLI-AAAA-NNN y PDF en el navegador; BTW por trimestre con plazo (último día del mes siguiente) y marca de declarado; reserva de impuesto renta (% configurable, 30 % por defecto); urencriterium 1.225 h (no se descuenta la zelfstandigenaftrek).
+- `nocturne-environment.mjs`: dominios de producción de My Finance y regla `rise-my-finance-*.vercel.app` → staging.
+- Pruebas: vitest My Finance 17/17, tsc, build; QA visual con sesión SIMULADA en iPhone 13 y 1440 px (14 vistas, sin errores ni desbordes) y formularios de factura y gasto. Raíz: 687 OK, 12 fallos ya existentes en `staging` (mismos sin este cambio).
+- No verificado: con datos reales de staging en el iPhone de Renzo.
+
 ## Orden y estructura limpia · 6 noviembre 2026 · PR hacia staging
 
 Release React 2.62.0. **Decisión de Renzo (06-11-2026): opción C** de la auditoría `renzo-hub/audits/RISE-AUDITORIA-ESTRUCTURA-UI-2026-11-06.md` (bóveda), **manteniendo la interfaz Nocturne** (colores, tipografía, tarjetas, fotos). Solo cambia orden, estructura y cantidad de información. Sin migraciones ni cambios de datos; no se ha quitado ninguna función, solo se ha movido.
