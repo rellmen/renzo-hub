@@ -4,8 +4,8 @@
   "type": "module",
   "description": "My Finance · app personal independiente de Rise (no forma parte de Nodalys)",
   "scripts": {
-    "prebuild": "node scripts/copy-assets.mjs",
-    "predev": "node scripts/copy-assets.mjs",
+    "prebuild": "node prebuild/copy-assets.mjs",
+    "predev": "node prebuild/copy-assets.mjs",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",

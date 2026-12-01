@@ -36,6 +36,10 @@ Móvil: barra inferior de 5 pestañas. Ordenador (≥1024 px): barra lateral y p
 - Previews: cualquier `rise-my-finance-*.vercel.app` se trata como staging (`nocturne-environment.mjs`) y solo acepta Supabase staging `zpueziugbezqxompwsol`.
 - Variables: `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` del entorno; `SUPABASE_SECRET_KEY` solo si se quiere subir nóminas desde esta app.
 
+## Notas de despliegue
+
+El `.vercelignore` de la raíz excluye cualquier carpeta `scripts/`, `tests/` o `tools/`: por eso el paso previo de compilación vive en `prebuild/`.
+
 ## Comandos
 
 ```sh
