@@ -30,8 +30,8 @@ for(const [label,engine,opts] of [
   const errors=[];
   const visited=[];
   page.on('pageerror',e=>errors.push(e.message));
-  // Rise Academy es otra app (02-12-2026): /academy, /academia y /aprender redirigen allí. Se sustituye por una página
-  // local para no salir a Internet; se comprueba la URL de destino.
+  // Rise Academy es otra app (02-12-2026): /academy, /academia y /aprender enlazan allí. Por si algo la abre,
+  // se sirve una página local para no salir a Internet.
   await context.route(/^https:\/\/rise-academy[a-z0-9-]*\.vercel\.app\//,route=>route.fulfill({status:200,contentType:'text/html',body:'<!doctype html><title>Rise Academy</title><h1>Rise Academy (stub QA)</h1>'}));
   await context.route('https://ci-placeholder.supabase.co/**',async route=>{
     const url=new URL(route.request().url());
@@ -149,8 +149,7 @@ for(const [label,engine,opts] of [
   await page.goto(new URL('/academy',origin).href,{waitUntil:'domcontentloaded'});
   await page.getByRole('heading',{name:'Ahora es una app propia'}).waitFor();
   assert.equal(await page.getByRole('link',{name:/Abrir Rise Academy/}).getAttribute('href'),'https://rise-academy-git-staging-renzojesus99-1996.vercel.app/');
-  await page.getByRole('link',{name:/Abrir Rise Academy/}).click();
-  await page.waitForURL('https://rise-academy-git-staging-renzojesus99-1996.vercel.app/',{timeout:15000});
+  // No se pulsa: salir a otro dominio con peticiones en vuelo hace que WebKit las registre como errores de página.
   // Inicio muestra el roadmap por defecto.
   await page.goto(new URL('/',origin).href,{waitUntil:'domcontentloaded'});
   await page.getByText(/^Roadmap · Fase \d\/6/).first().waitFor({timeout:15000});
