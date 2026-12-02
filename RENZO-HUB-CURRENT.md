@@ -10,7 +10,7 @@ Decisión de Renzo (02-12-2026): Academy sale de Rise como app propia, con el mi
 - Progreso: minutos medidos por semana (12 semanas), lecciones por materia, dominio por habilidad, ritmo necesario hasta la fase específica, simulacros.
 - Rise 2.63.0: `/academy`, `/academia` y `/aprender` muestran «Ahora es una app propia» y abren la pantalla equivalente de Rise Academy (`lib/academy-app.mjs`; producción abre producción y staging/previews abren staging). En el hub Academy de Rise quedan Rise Academy, Data & Carrera y Biblioteca.
 - `nocturne-environment.mjs`: dominios de producción de Rise Academy y regla `rise-academy-*.vercel.app` → staging.
-- Pruebas: vitest Academy 12/12, tsc y build; Rise vitest 130/130 y tsc; raíz con los mismos 12 fallos ya existentes en `staging`. QA visual con sesión y datos SIMULADOS (`tests/e2e/academy-app-visual-mock.mjs`) en iPhone 13 y 1440 px, 10 vistas, sin errores ni desbordes.
+- Pruebas: vitest Academy 12/12, tsc y build; Rise vitest 130/130, tsc y build; raíz 721/721 (4 tests que leían las rutas antiguas de Academy apuntan ahora a `apps/academy`). QA visual con sesión y datos SIMULADOS (`tests/e2e/academy-app-visual-mock.mjs`) en iPhone 13 y 1440 px, 10 vistas, sin errores ni desbordes.
 - No verificado: con datos reales de staging en el iPhone de Renzo; guardado real de sesiones de foco.
 
 ## My Finance · app independiente · 1 diciembre 2026 · PR hacia staging

@@ -65,7 +65,8 @@ test("Input checks reject empty answers, missing match choices and finished sess
 });
 test("Practice is clearly labelled as non-accredited and guarded behind RLS-confirmed writes",()=>{
  const component=readFileSync(new URL("../apps/rise-react/src/components/rise/SelfLearnCheckpointPractice.tsx",import.meta.url),"utf8");
- const route=readFileSync(new URL("../apps/rise-react/src/routes/aprender.tsx",import.meta.url),"utf8");
+ // 02-12-2026: la pantalla de idiomas vive en Rise Academy (apps/academy).
+ const route=readFileSync(new URL("../apps/academy/src/components/Idioma.tsx",import.meta.url),"utf8");
  assert(transformSync(component,{loader:"tsx",jsx:"automatic",format:"esm",target:"es2022"}).code.length>300);
  assert.match(route,/SelfLearnCheckpointPractice/);
  assert.match(component,/appendStudyCheckpoint/);
