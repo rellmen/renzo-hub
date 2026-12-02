@@ -1,0 +1,51 @@
+name: Rise Academy — tests, build y QA visual simulada (sin publicar)
+
+on:
+  pull_request:
+    branches: [staging, production]
+    paths:
+      - "apps/academy/**"
+      - "apps/rise-react/src/lib/**"
+      - "apps/rise-react/src/components/rise/**"
+      - "content/academia/**"
+      - "tests/e2e/academy-app-visual-mock.mjs"
+      - ".github/workflows/academy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/academy
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Instalar dependencias
+        run: npm install --legacy-peer-deps --no-audit --no-fund
+      - name: Tests (ruta +25, minutos, ritmo y aislamiento de entornos)
+        run: npm test
+      - name: TypeScript y build
+        env:
+          VITE_SUPABASE_URL: https://ci-placeholder.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder_1234567890
+        run: npm run build
+      - name: QA visual con sesión y datos SIMULADOS (iPhone 13 y escritorio)
+        run: |
+          (cd ../.. && npm ci --ignore-scripts && npx playwright install --with-deps chromium)
+          npx vite preview --host 127.0.0.1 --port 4180 --strictPort >/tmp/academy-preview.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for n in $(seq 1 30); do curl -fsS http://127.0.0.1:4180/ >/dev/null && break; sleep 1; done
+          ACADEMY_QA_BASE_URL=http://127.0.0.1:4180 SHOTS=/tmp/academy-shots node ../../tests/e2e/academy-app-visual-mock.mjs || { cat /tmp/academy-preview.log; exit 1; }
+# No despliega nada: Vercel construye las previews de rise-academy por su cuenta.

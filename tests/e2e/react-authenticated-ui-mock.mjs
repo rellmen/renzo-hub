@@ -30,6 +30,9 @@ for(const [label,engine,opts] of [
   const errors=[];
   const visited=[];
   page.on('pageerror',e=>errors.push(e.message));
+  // Rise Academy es otra app (02-12-2026): /academy, /academia y /aprender redirigen allí. Se sustituye por una página
+  // local para no salir a Internet; se comprueba la URL de destino.
+  await context.route(/^https:\/\/rise-academy[a-z0-9-]*\.vercel\.app\//,route=>route.fulfill({status:200,contentType:'text/html',body:'<!doctype html><title>Rise Academy</title><h1>Rise Academy (stub QA)</h1>'}));
   await context.route('https://ci-placeholder.supabase.co/**',async route=>{
     const url=new URL(route.request().url());
     if(route.request().method()==='OPTIONS'){
@@ -138,12 +141,16 @@ for(const [label,engine,opts] of [
   const moneyTabs=page.getByRole('navigation',{name:'Secciones de Money'});
   await moneyTabs.waitFor();
   assert.deepEqual((await moneyTabs.getByRole('link').allInnerTexts()).map(t=>t.trim()),['Resumen','Gastos','Nóminas']);
-  await page.goto(new URL('/academy',origin).href,{waitUntil:'domcontentloaded'});
+  // Academy (02-12-2026): Rise solo deja el acceso a la app Rise Academy; en local abre la de staging.
+  await page.goto(new URL('/career',origin).href,{waitUntil:'domcontentloaded'});
   const academyTabs=page.getByRole('navigation',{name:'Secciones de Academy'});
   await academyTabs.waitFor();
-  assert.deepEqual((await academyTabs.getByRole('link').allInnerTexts()).map(t=>t.trim()),['Hoy','UOC +25','Idiomas','Data & Carrera','Biblioteca']);
-  await page.getByRole('heading',{name:'Lo que toca estudiar'}).waitFor();
-  await page.getByText('Siguiente paso',{exact:true}).waitFor();
+  assert.deepEqual((await academyTabs.getByRole('link').allInnerTexts()).map(t=>t.trim()),['Rise Academy','Data & Carrera','Biblioteca']);
+  await page.goto(new URL('/academy',origin).href,{waitUntil:'domcontentloaded'});
+  await page.getByRole('heading',{name:'Ahora es una app propia'}).waitFor();
+  assert.equal(await page.getByRole('link',{name:/Abrir Rise Academy/}).getAttribute('href'),'https://rise-academy-git-staging-renzojesus99-1996.vercel.app/');
+  await page.getByRole('link',{name:/Abrir Rise Academy/}).click();
+  await page.waitForURL('https://rise-academy-git-staging-renzojesus99-1996.vercel.app/',{timeout:15000});
   // Inicio muestra el roadmap por defecto.
   await page.goto(new URL('/',origin).href,{waitUntil:'domcontentloaded'});
   await page.getByText(/^Roadmap · Fase \d\/6/).first().waitFor({timeout:15000});
@@ -151,11 +158,13 @@ for(const [label,engine,opts] of [
   await page.goto(new URL('/car',origin).href,{waitUntil:'domcontentloaded'});
   await page.waitForURL(/\/gastos#coche$/,{timeout:15000});
   await page.getByText('Gastos fijos · Coche').waitFor();
-  // Idiomas: un solo apartado con las tres pestañas.
-  await page.goto(new URL('/aprender?idioma=uoc',origin).href,{waitUntil:'domcontentloaded'});
-  await page.getByRole('tab',{name:'Inglés · examen UOC'}).waitFor();
-  assert.deepEqual((await page.getByRole('tablist',{name:'Idioma'}).getByRole('tab').allInnerTexts()).map(t=>t.trim()),['Neerlandés · B2','Inglés · C1','Inglés · examen UOC']);
-  assert.equal(await page.getByRole('tab',{name:'Inglés · examen UOC'}).getAttribute('aria-selected'),'true');
+  // Idiomas y UOC +25: los enlaces antiguos enlazan a la pantalla equivalente de Rise Academy.
+  await page.goto(new URL('/aprender?idioma=en',origin).href,{waitUntil:'domcontentloaded'});
+  await page.getByRole('heading',{name:'Ahora es una app propia'}).waitFor();
+  assert.equal(await page.getByRole('link',{name:/Abrir Rise Academy/}).getAttribute('href'),'https://rise-academy-git-staging-renzojesus99-1996.vercel.app/estudiar?materia=en');
+  await page.goto(new URL('/academia?leccion=matematicas-m00-l01',origin).href,{waitUntil:'domcontentloaded'});
+  await page.getByRole('heading',{name:'Ahora es una app propia'}).waitFor();
+  assert.equal(await page.getByRole('link',{name:/Abrir Rise Academy/}).getAttribute('href'),'https://rise-academy-git-staging-renzojesus99-1996.vercel.app/leccion/matematicas-m00-l01');
   // The route matrix no longer ends at Ajustes; the account email lives there.
   // Visit it explicitly so this test verifies session persistence instead of
   // accidentally depending on the order of the route array.
