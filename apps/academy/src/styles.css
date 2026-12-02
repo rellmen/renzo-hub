@@ -1,0 +1,39 @@
+/* Rise Academy usa el sistema de diseño Nocturne de Rise (mismos tokens, tipografías y utilidades).
+   Color de la app: --learn (violeta de Academy en Rise). */
+@import "../../rise-react/src/styles.css";
+@source "./";
+
+:root {
+  --status-good: #0aac23;
+  --status-warning: #fbb315;
+  --status-critical: #dc3c3d;
+  --gradient-learn: linear-gradient(135deg, oklch(0.72 0.15 305), oklch(0.58 0.17 295));
+}
+html, body { min-height: 100%; }
+body { padding-bottom: env(safe-area-inset-bottom); }
+.tabular { font-variant-numeric: tabular-nums; }
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+@utility btn-learn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+  min-height: 44px; padding: 0 1.25rem; border-radius: 999px;
+  font-size: 0.875rem; font-weight: 700; letter-spacing: 0.02em;
+  color: #fff; background: var(--gradient-learn);
+  box-shadow: 0 10px 30px -12px oklch(0.65 0.15 305 / 70%);
+  transition: transform 0.2s ease, filter 0.2s ease;
+  &:hover { filter: brightness(1.08); }
+  &:active { transform: scale(0.98); }
+  &:disabled { opacity: 0.5; pointer-events: none; }
+}
+@layer components {
+.field {
+  display: block; width: 100%; min-height: 44px; border-radius: 0.75rem;
+  border: 1px solid var(--input); background: var(--obsidian); padding: 0 0.85rem;
+  color: var(--foreground); font-size: 1rem;
+}
+.field:focus { outline: 2px solid var(--learn); outline-offset: 1px; }
+.label { display: block; font-size: 0.75rem; color: var(--muted-foreground); margin-bottom: 0.3rem; }
+}
+/* Modo foco: lectura cómoda en el móvil. */
+.focus-read { font-size: 1.02rem; line-height: 1.7; }

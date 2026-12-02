@@ -9,11 +9,12 @@ import {
 const read=path=>readFileSync(new URL("../apps/rise-react/src/"+path,import.meta.url),"utf8");
 
 test("SelfLearn page status uses the same authenticated backend capability as lesson awards",()=>{
-  const page=read("routes/aprender.tsx");
+  // 02-12-2026: Idiomas vive en Rise Academy (apps/academy); misma comprobación de capacidad.
+  const page=readFileSync(new URL("../apps/academy/src/components/Idioma.tsx",import.meta.url),"utf8");
   const checkpoint=read("components/rise/SelfLearnCheckpointPractice.tsx");
   assert.match(page,/useSelfLearnCapabilities\(client,uid\)/);
   assert.match(page,/officialSelfLearnAwardsEnabled\([\s\S]*?backendReady/);
-  assert.match(page,/\{awardsAvailable\?/);
+  assert.match(page,/\{awards\?/);
   assert.doesNotMatch(page,/awardsInStaging\(/);
   assert.match(checkpoint,/useSelfLearnCapabilities\(client,uid\)/);
   assert.match(checkpoint,/officialSelfLearnAwardsEnabled\([\s\S]*?backendReady/);

@@ -48,6 +48,8 @@ describe('7 hubs (opción B, 24-10-2026)',()=>{
  it('groups the sections Renzo asked for',()=>{
   const ids=(h:string)=>HUBS.find(x=>x.id===h)!.sections.map(s=>s.appId);
   expect(ids('academy')).toEqual(['academy','academia','aprender','career','news']);
+  // 02-12-2026: +25 e idiomas viven en la app Rise Academy; en Rise solo queda el acceso.
+  expect(HUBS.find(x=>x.id==='academy')!.sections.filter(s=>s.tab!==false).map(s=>s.label)).toEqual(['Rise Academy','Data & Carrera','Biblioteca']);
   expect(ids('money')).toEqual(['dinero','gastos','nominas','car']);
   // Car pertenece a Money pero sin pestaña: vive dentro de Gastos (24-10-2026).
   expect(HUBS.find(x=>x.id==='money')!.sections.filter(s=>s.tab!==false).map(s=>s.label)).toEqual(['Resumen','Gastos','Nóminas']);

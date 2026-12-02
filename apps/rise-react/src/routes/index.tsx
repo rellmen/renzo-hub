@@ -27,7 +27,7 @@ export const Route=createFileRoute("/")({
  * Ares tiene su propio hub. Nada se ha borrado, solo se ha movido a su sitio.
  */
 const MODULES=[
-  {to:"/academy" as const,image:learn,eyebrow:"ACADEMY",title:"Aprende sin límites",meta:"Idiomas · UOC +25 · Data",color:"var(--learn)"},
+  {to:"/academy" as const,image:learn,eyebrow:"ACADEMY",title:"Aprende sin límites",meta:"Abre Rise Academy · +25 e idiomas",color:"var(--learn)"},
   {to:"/gym" as const,image:gym,eyebrow:"BODY",title:"Más fuerte cada día",meta:"Gym, comida, piel y medidas",color:"var(--gym)"},
   {to:"/dinero" as const,image:money,eyebrow:"MONEY",title:"Capital con intención",meta:"Resumen, gastos y nóminas",color:"var(--money)"},
   {to:"/piel" as const,image:skin,eyebrow:"PIEL",title:"Ritual consciente",meta:"Rutina de mañana y noche",color:"var(--skin)"},

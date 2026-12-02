@@ -1,5 +1,17 @@
 # RISE HUB (antes Renzo Hub) · versión vigente
 
+## Rise Academy · app independiente de estudio · 2 diciembre 2026 · PR hacia staging
+
+Decisión de Renzo (02-12-2026): Academy sale de Rise como app propia, con el mismo modelo que My Finance. Respuestas: alcance **+25 e idiomas** (Data y Carrera se queda en Rise), carpeta `apps/academy` en este repo con dominio propio y la misma Supabase, **Academy se quita de Rise y queda solo un acceso**, y las 120 lecciones se estudian ya con marca de borrador.
+
+- Pestañas: Hoy · Estudiar · Repasar · Exámenes · Progreso (+ Ajustes). Móvil con barra inferior; ordenador con barra lateral. Color de la app: `--learn`.
+- **Modo foco** (`/leccion/:id`): lección a pantalla completa sin navegación, temporizador de sesión (minutos de Ajustes), pantalla encendida si el navegador lo permite. El tiempo solo corre con la pantalla visible y se guarda como `hub_records` learning/`study_session` (id estable, se actualiza cada minuto). Sin migraciones.
+- Reutiliza sin copiar el motor de Rise: lector de lecciones, práctica y diagnóstico, simulacros, repasos espaciados, SelfLearn (vocabulario, checkpoints, tutor), turnos. Mismas claves de React Query.
+- Progreso: minutos medidos por semana (12 semanas), lecciones por materia, dominio por habilidad, ritmo necesario hasta la fase específica, simulacros.
+- Rise 2.63.0: `/academy`, `/academia` y `/aprender` muestran «Ahora es una app propia» con un botón a la pantalla equivalente de Rise Academy (sin redirección automática) (`lib/academy-app.mjs`; producción abre producción y staging/previews abren staging). En el hub Academy de Rise quedan Rise Academy, Data & Carrera y Biblioteca.
+- `nocturne-environment.mjs`: dominios de producción de Rise Academy y regla `rise-academy-*.vercel.app` → staging.
+- Pruebas: vitest Academy 12/12, tsc y build; Rise vitest 130/130, tsc y build; raíz 721/721 (4 tests que leían las rutas antiguas de Academy apuntan ahora a `apps/academy`). QA visual con sesión y datos SIMULADOS (`tests/e2e/academy-app-visual-mock.mjs`) en iPhone 13 y 1440 px, 10 vistas, sin errores ni desbordes; en CI con `.github/workflows/academy.yml`. `academia-visual-mock.mjs` (Academia dentro de Rise) se retira: esa pantalla ya no existe en Rise.
+- No verificado: con datos reales de staging en el iPhone de Renzo; guardado real de sesiones de foco.
 ## My Finance 1.2.0 en producción · 2 diciembre 2026
 
 Autorización de Renzo (02-12-2026): «Implementa las funciones de 1 al 7 en orden… Te doy permiso para que lo subas en produccion una vez finalizado», y **opción A**: quitar Money de Rise con enlace a My Finance. PR #201 y #203 hacia staging; esta rama lleva a `production` SOLO los cambios de My Finance y de la opción A (no la Economía ampliada de #198, que necesita cargar claves en la base de producción).
