@@ -55,6 +55,8 @@ try{
         const rt=url.searchParams.get('record_type');
         if(rt?.startsWith('eq.'))rows=rows.filter(r=>r.record_type===rt.slice(3));
         if(rt?.startsWith('in.(')){const set=rt.slice(4,-1).split(',').map(s=>s.replace(/"/g,''));rows=rows.filter(r=>set.includes(r.record_type));}
+        const idf=url.searchParams.get('id');
+        if(idf)rows=rows.filter(r=>'eq.'+r.id===idf);
         const lesson=url.searchParams.get('lesson_id');
         if(lesson)rows=rows.filter(r=>'eq.'+r.lesson_id===lesson);
         return json(single?(rows[0]||null):rows);
@@ -84,6 +86,45 @@ try{
     assert.equal(await page.locator('nav[aria-label="Secciones"]').count(),0,`${label}: el modo foco no debe mostrar la navegación`);
     await page.waitForTimeout(1500);
     await page.screenshot({path:`${shots}/${label}-foco.png`});
+    // Pizarra adaptada a la materia, dentro de la lección (sin salir de la app).
+    const board=page.getByRole('complementary',{name:/Pizarra de/});
+    if(label==='iphone'){await page.getByRole('button',{name:'Abrir pizarra'}).click();}
+    await board.waitFor();
+    assert.deepEqual((await board.getByRole('tab').allInnerTexts()).map(t=>t.trim()),['A mano','Fórmulas'],`${label}: Matemáticas = a mano + fórmulas`);
+    const cv=board.locator('canvas');await cv.waitFor();
+    const box=await cv.boundingBox();assert.ok(box&&box.width>200,`${label}: hoja visible`);
+    await page.mouse.move(box.x+box.width*0.2,box.y+box.height*0.2);await page.mouse.down();
+    for(let i=1;i<=12;i++)await page.mouse.move(box.x+box.width*(0.2+i*0.04),box.y+box.height*(0.2+Math.sin(i/2)*0.05));
+    await page.mouse.up();
+    await board.getByRole('button',{name:'Deshacer'}).waitFor();
+    assert.equal(await board.getByRole('button',{name:'Deshacer'}).isDisabled(),false,`${label}: el trazo se registra`);
+    await page.waitForTimeout(1700); // autoguardado (1,2 s)
+    await page.screenshot({path:`${shots}/${label}-pizarra-mano.png`});
+    await board.getByRole('tab',{name:'Fórmulas'}).click();
+    await board.getByRole('textbox',{name:'Línea 1'}).fill('(x+1)^2/(2x) = sqrt(b^2-4*a*c)');
+    await board.locator('.katex').first().waitFor();
+    await board.getByRole('button',{name:'Fracción'}).waitFor();
+    await page.waitForTimeout(1700);
+    await page.screenshot({path:`${shots}/${label}-pizarra-formulas.png`});
+    // Economía: a mano + calculadora
+    await page.goto(origin+'/leccion/economia-b01-l01',{waitUntil:'domcontentloaded'});
+    if(label==='iphone'){await page.getByRole('button',{name:'Abrir pizarra'}).click();}
+    await board.waitFor();
+    assert.deepEqual((await board.getByRole('tab').allInnerTexts()).map(t=>t.trim()),['A mano','Calculadora']);
+    await board.getByRole('tab',{name:'Calculadora'}).click();
+    await board.getByRole('textbox',{name:'Operación'}).fill('1000*(1+5%)^2');
+    await board.getByRole('textbox',{name:'Operación'}).press('Enter');
+    await board.getByText('= 1102,5').waitFor();
+    await page.screenshot({path:`${shots}/${label}-pizarra-calc.png`});
+    // Lengua: texto con contador
+    await page.goto(origin+'/leccion/castellano-c01-l01',{waitUntil:'domcontentloaded'});
+    if(label==='iphone'){await page.getByRole('button',{name:'Abrir pizarra'}).click();}
+    await board.waitFor();
+    assert.equal((await board.getByRole('tab').first().innerText()).trim(),'Texto');
+    await board.getByRole('textbox',{name:'Texto de la pizarra'}).fill('El texto trata sobre la importancia de leer cada día.');
+    await board.getByText('10 palabras').waitFor();
+    await page.waitForTimeout(1500);
+    await page.screenshot({path:`${shots}/${label}-pizarra-texto.png`});
     await snap('/estudiar','estudiar','lecciones completadas');
     await snap('/estudiar?materia=economia','estudiar-economia','Economía');
     await snap('/estudiar?materia=nl','estudiar-nl','Practicar');
@@ -99,3 +140,4 @@ const relevant=errors.filter(e=>!/ResizeObserver/.test(e));
 if(relevant.length){console.error(relevant.join('\n'));process.exit(1);}
 console.log('OK Rise Academy visual mock →',shots);
 console.log('Escrituras simuladas:',writes.length?writes.join('\n'):'ninguna');
+assert.ok(writes.filter(w=>w.startsWith('hub_records POST')&&w.includes('"record_type":"scratchpad"')).length>=6,'la pizarra se guarda (mano, fórmulas, calculadora y texto en los dos tamaños)');
