@@ -5,6 +5,7 @@ import {useSession,useZzp} from "~/hooks/data";
 import {Card,Notice,PageTitle} from "~/components/ui";
 import {DEFAULT_SETTINGS,type Settings} from "~/lib/zzp";
 import {saveSettings} from "~/lib/zzp-records";
+import {PushCard} from "~/components/PushCard";
 
 const FIELDS:[keyof Settings,string,string?][]=[
   ["business_name","Nombre comercial","Nodalys"],["owner_name","Titular"],["address","Dirección"],["postal_city","Código postal y ciudad"],
@@ -45,6 +46,7 @@ export function Ajustes(){
         </form>
       </Card>
       <div className="space-y-4">
+        <PushCard/>
         <Card eyebrow="Sesión" title={user?.email||"Cuenta"}>
           <p className="mb-3 text-sm text-muted-foreground">La misma cuenta que usas en Rise. Tus datos están protegidos para que solo tú los veas.</p>
           <button type="button" className="btn-ghost" onClick={()=>void signOut()}><LogOut className="h-4 w-4"/>Cerrar sesión</button>

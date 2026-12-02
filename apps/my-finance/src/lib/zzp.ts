@@ -76,6 +76,7 @@ export type Settings = {
   personal_iban: string; // tu cuenta personal (ING): las transferencias de Knab a ella son retiradas, no gastos
   knab_balance: number | null; // saldo puesto a mano si el extracto no lo trae
   knab_balance_date: string;
+  notify?: { btw: boolean; payday: boolean; timer: boolean; invoices: boolean };
 };
 export const DEFAULT_SETTINGS: Settings = {
   business_name: "",

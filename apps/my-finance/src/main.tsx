@@ -13,6 +13,9 @@ const Zzp=lazy(()=>import("~/pages/Zzp").then(m=>({default:m.Zzp})));
 const Patrimonio=lazy(()=>import("~/pages/Patrimonio").then(m=>({default:m.Patrimonio})));
 const Ajustes=lazy(()=>import("~/pages/Ajustes").then(m=>({default:m.Ajustes})));
 import "./styles.css";
+import {registerWorker} from "~/lib/push";
+
+void registerWorker();
 
 const queryClient=new QueryClient({defaultOptions:{queries:{retry:1,refetchOnWindowFocus:true}}});
 
