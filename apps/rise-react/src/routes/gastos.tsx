@@ -9,10 +9,11 @@ import {CarPanel} from "@/components/rise/money/CarPanel";
 import {ReceiptsPanel} from "@/components/rise/money/ReceiptsPanel";
 import {BankStatementImport} from "@/components/rise/BankStatementImport";
 import {loadGastos,saveGastosCategory,saveMerchantRule,deleteMerchantRule,GASTOS_CATEGORIES,type MoneyRule} from "@/lib/gastos-editor.mjs";
+import {MovedToMyFinance} from "@/components/rise/MovedToMyFinance";
 
 export const Route=createFileRoute("/gastos")({
  head:()=>pageHead("Gastos","Categorías reales de los movimientos bancarios y gastos fijos del coche."),
- component:Expenses
+ component:()=><><MovedToMyFinance from="/gastos"/><Expenses/></>
 });
 const eur=new Intl.NumberFormat("es-ES",{style:"currency",currency:"EUR"});
 // Apartados de Gastos. El hash (#coche, #tickets…) abre el apartado: /car lleva a #coche.

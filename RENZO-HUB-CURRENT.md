@@ -12,6 +12,16 @@ Decisión de Renzo (02-12-2026): Academy sale de Rise como app propia, con el mi
 - `nocturne-environment.mjs`: dominios de producción de Rise Academy y regla `rise-academy-*.vercel.app` → staging.
 - Pruebas: vitest Academy 12/12, tsc y build; Rise vitest 130/130, tsc y build; raíz 721/721 (4 tests que leían las rutas antiguas de Academy apuntan ahora a `apps/academy`). QA visual con sesión y datos SIMULADOS (`tests/e2e/academy-app-visual-mock.mjs`) en iPhone 13 y 1440 px, 10 vistas, sin errores ni desbordes; en CI con `.github/workflows/academy.yml`. `academia-visual-mock.mjs` (Academia dentro de Rise) se retira: esa pantalla ya no existe en Rise.
 - No verificado: con datos reales de staging en el iPhone de Renzo; guardado real de sesiones de foco.
+## My Finance 1.2.0 en producción · 2 diciembre 2026
+
+Autorización de Renzo (02-12-2026): «Implementa las funciones de 1 al 7 en orden… Te doy permiso para que lo subas en produccion una vez finalizado», y **opción A**: quitar Money de Rise con enlace a My Finance. PR #201 y #203 hacia staging; esta rama lleva a `production` SOLO los cambios de My Finance y de la opción A (no la Economía ampliada de #198, que necesita cargar claves en la base de producción).
+
+- **App** `apps/my-finance`, proyecto Vercel `rise-my-finance`, dominio `rise-my-finance.vercel.app`, Supabase producción `mgncykyrhavpepfggmng` (variables públicas en Production). Pestañas Inicio · Movimientos · Ingresos · ZZP · Patrimonio · Ajustes. Datos ZZP en `hub_records` money (`zzp_settings|zzp_invoice|zzp_expense|zzp_hours|zzp_vat_filing|zzp_timer|zzp_bank_tx`), sin migraciones.
+- **1.2.0:** (1) importar CSV de Knab en ZZP › Banco; (2) avisos push (BTW, nómina del miércoles, temporizador olvidado, facturas vencidas) con `push-notify` + `finance.mjs`; (3) informe anual en PDF (Jaaroverzicht); (4) subida de nóminas con aviso si falta la clave de servidor; (5) Movimientos › Tickets con OCR local (tesseract autoalojado, CSP `wasm-unsafe-eval`); (6) temporizador compacto en Inicio; (7) sin conexión: service worker con la app (nunca /api ni Supabase), copia local de lecturas 14 días borrada al cerrar sesión, escrituras desactivadas sin red.
+- **Rise (opción A):** el hub Money es ahora un enlace a My Finance (barra lateral y dock). `/dinero`, `/gastos` y `/nominas` redirigen en producción a My Finance; `?quedarse=1` mantiene la vista antigua como respaldo. Turnos y Coche siguen en Rise.
+- **Pendiente de Renzo:** añadir `SUPABASE_SECRET_KEY` (Sensitive, solo Production) en `rise-my-finance` para subir nóminas; repo aún público; probar con su cuenta real en el iPhone.
+- **Desplegado:** `production` en `34c87e2` (#204). Rise `rise-hub-nocturne-qa` `dpl_36qBCS8dXEfT3AeY4ZBT2gNDv7fe` (rollback: `dpl_Ct6RQMqKVnji2f3jS5WxKHQhPjvt`); My Finance `dpl_FHmQP5dwTb2kVreLSpyhQFYJkNDT`; `push-notify` versión 2 en Supabase producción. Verificado: login de My Finance en producción sin errores, service worker activo, `/api/payroll-upload` responde `configured:false` (falta la clave), Rise carga el enlace a My Finance.
+- **Rollback:** dominio `rise-my-finance.vercel.app` al despliegue anterior o pausar el proyecto; Rise: revertir el merge en `production` (las rutas Money siguen intactas detrás de la redirección).
 
 ## My Finance · app independiente · 1 diciembre 2026 · PR hacia staging
 

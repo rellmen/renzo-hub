@@ -1,4 +1,5 @@
 import {useMemo,useState} from "react";
+import {useQuery} from "@tanstack/react-query";
 import {Link} from "react-router-dom";
 import {AlertTriangle,Download,FileText,Receipt} from "lucide-react";
 import {payrollByPayMonth,payrollMonthToDate} from "@/lib/payroll-monthly.mjs";
@@ -35,10 +36,20 @@ export function Ingresos(){
         <ol className="list-decimal space-y-2 pl-5 text-sm text-platinum/85">
           <li>Descarga el PDF de la nómina de SD Worx.</li><li>Súbelo aquí: se lee en tu móvil y ves los importes antes de enviar nada.</li>
           <li>Confirma. Queda pendiente de revisión hasta que la apruebes en «Nóminas».</li></ol>
-        {staging&&<Notice tone="info" className="mt-3">Entorno de pruebas: la subida puede estar desactivada si falta la clave del servidor.</Notice>}
+        <UploadStatus staging={staging}/>
       </Card></div>}
     {tab==="turnos"&&<div className="space-y-4"><ShiftTrackerEditor/><ShiftPayrollReport/></div>}
   </div>;
+}
+
+/** Pregunta al servidor si la subida está configurada (sin tocar ninguna clave). */
+function UploadStatus({staging}:{staging:boolean}){
+  const q=useQuery({queryKey:["payroll-upload-status"],staleTime:300_000,retry:1,
+    queryFn:async()=>{const r=await fetch("/api/payroll-upload",{headers:{accept:"application/json"}});if(!r.ok)throw Error(String(r.status));return (await r.json()) as {configured:boolean};}});
+  if(q.isLoading)return null;
+  if(q.error)return <Notice tone="warn" className="mt-3">No se pudo comprobar el servidor de subida. Si falla al enviar, vuelve a intentarlo con conexión.</Notice>;
+  if(q.data?.configured)return <Notice tone="ok" className="mt-3">Servidor de subida listo.</Notice>;
+  return <Notice tone="warn" className="mt-3">La subida está desactivada{staging?" en este entorno de pruebas":""}: falta la clave de servidor de Supabase en Vercel. Puedes leer la nómina y ver los importes, pero no enviarla todavía.</Notice>;
 }
 
 function Resumen(){

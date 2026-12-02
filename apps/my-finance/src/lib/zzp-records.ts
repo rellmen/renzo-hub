@@ -1,9 +1,10 @@
 // My Finance · acceso a los registros ZZP en hub_records (domain "money", RLS por dueño, sin migraciones).
 // Escrituras con control de versión (updated_at): si otro dispositivo cambió el registro, no se pisa.
 import type {SupabaseClient} from "@supabase/supabase-js";
+import type {BankTx} from "./knab";
 import {DEFAULT_SETTINGS,type Expense,type HoursEntry,type Invoice,type Settings,type Timer} from "./zzp";
 
-export const ZZP_TYPES=["zzp_settings","zzp_invoice","zzp_expense","zzp_hours","zzp_vat_filing","zzp_timer"] as const;
+export const ZZP_TYPES=["zzp_settings","zzp_invoice","zzp_expense","zzp_hours","zzp_vat_filing","zzp_timer","zzp_bank_tx"] as const;
 export type ZzpType=(typeof ZZP_TYPES)[number];
 export type Row<P>={id:string;record_type:ZzpType;status:string|null;payload:P;updated_at:string;occurred_at:string};
 export type VatFiling={quarter:string;filed_date:string;paid:boolean};
@@ -14,6 +15,7 @@ export type ZzpData={
   hours:Row<HoursEntry>[];
   filings:Row<VatFiling>[];
   timer:Row<Timer>|null;
+  bank:Row<BankTx>[];
 };
 const COLS="id,record_type,status,payload,updated_at,occurred_at";
 
@@ -31,7 +33,7 @@ export async function loadZzp(client:SupabaseClient,uid:string):Promise<ZzpData>
   const of=<P,>(t:ZzpType)=>live.filter(r=>r.record_type===t) as Row<P>[];
   const settingsRows=of<Settings>("zzp_settings");
   const settings=settingsRows[0]?{...settingsRows[0],payload:{...DEFAULT_SETTINGS,...settingsRows[0].payload}}:null;
-  return{settings,invoices:of<Invoice>("zzp_invoice"),expenses:of<Expense>("zzp_expense"),hours:of<HoursEntry>("zzp_hours"),filings:of<VatFiling>("zzp_vat_filing"),timer:of<Timer>("zzp_timer")[0]||null};
+  return{settings,invoices:of<Invoice>("zzp_invoice"),expenses:of<Expense>("zzp_expense"),hours:of<HoursEntry>("zzp_hours"),filings:of<VatFiling>("zzp_vat_filing"),timer:of<Timer>("zzp_timer")[0]||null,bank:of<BankTx>("zzp_bank_tx").sort((a,b)=>b.payload.date.localeCompare(a.payload.date))};
 }
 
 async function stableId(seed:string){
@@ -110,4 +112,19 @@ export async function stopTimer(client:SupabaseClient,uid:string,timer:Row<Timer
     if(!data)throw e;
   }
   await deleteZzp(client,uid,timer as Row<unknown>);
+}
+
+/** Importa movimientos de Knab. Id estable por movimiento: reimportar el mismo periodo no duplica nada. */
+export async function importKnab(client:SupabaseClient,uid:string,rows:BankTx[]){
+  await requireOwner(client,uid);
+  let inserted=0;
+  for(let i=0;i<rows.length;i+=200){
+    const batch=await Promise.all(rows.slice(i,i+200).map(async r=>({id:await stableId(uid+":knab:"+r.key),owner_id:uid,domain:"money",record_type:"zzp_bank_tx",
+      source:"import",requires_review:false,status:"active",title:`Knab · ${r.counterparty||r.description||"movimiento"}`.slice(0,500),
+      occurred_at:`${r.date}T12:00:00.000Z`,payload:r})));
+    const {data,error}=await client.from("hub_records").upsert(batch,{onConflict:"id",ignoreDuplicates:true}).select("id");
+    if(error)throw Error(`No se pudo guardar el extracto (se guardaron ${inserted} movimientos nuevos antes del fallo). Vuelve a importarlo: no se duplicará nada.`);
+    inserted+=(data||[]).length;
+  }
+  return {inserted,skipped:rows.length-inserted};
 }

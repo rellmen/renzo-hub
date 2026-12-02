@@ -5,10 +5,11 @@
 import webpush from "npm:web-push@3.6.7";
 import {createClient} from "npm:@supabase/supabase-js@2.57.4";
 import {newItemNotices,digestNotice,amsterdamDate} from "./logic.mjs";
+import {financeNotices,isFinanceSub} from "./finance.mjs";
 
 const admin=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,{auth:{persistSession:false,autoRefreshToken:false}});
-const ORIGINS=new Set(["https://renzo-hub.vercel.app","https://renzo-hub-2-1-staging.vercel.app"]);
-const cors=(o:string|null)=>({"access-control-allow-origin":o&&(ORIGINS.has(o)||/^https:\/\/(renzo-hub-2-1-staging|rise-hub-nocturne)-[a-z0-9]+-renzojesus99-1996\.vercel\.app$/.test(o))?o:"https://renzo-hub.vercel.app",
+const ORIGINS=new Set(["https://renzo-hub.vercel.app","https://renzo-hub-2-1-staging.vercel.app","https://rise-my-finance.vercel.app","https://rise-my-finance-renzojesus99-1996.vercel.app"]);
+const cors=(o:string|null)=>({"access-control-allow-origin":o&&(ORIGINS.has(o)||/^https:\/\/(renzo-hub-2-1-staging|rise-hub-nocturne)-[a-z0-9]+-renzojesus99-1996\.vercel\.app$/.test(o)||/^https:\/\/rise-my-finance-[a-z0-9-]+-renzojesus99-1996\.vercel\.app$/.test(o))?o:"https://renzo-hub.vercel.app",
  "access-control-allow-headers":"authorization, apikey, content-type, x-client-info","access-control-allow-methods":"GET, POST, OPTIONS","vary":"Origin"});
 const json=(o:string|null,code:number,body:unknown)=>new Response(JSON.stringify(body),{status:code,headers:{...cors(o),"content-type":"application/json","cache-control":"no-store"}});
 const b64u=(buf:ArrayBuffer)=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
@@ -55,8 +56,12 @@ async function user(req:Request){
 }
 
 async function sweep(mode:"new"|"digest"){
- const {data:subs,error}=await admin.from("push_subscriptions").select("id,owner_id,endpoint,p256dh,auth");
+ const {data:allSubs,error}=await admin.from("push_subscriptions").select("id,owner_id,endpoint,p256dh,auth,label");
  if(error)throw error;
+ // Los dispositivos activados desde My Finance reciben solo los avisos de My Finance (financeSweep).
+ const subs=(allSubs||[]).filter(s=>!isFinanceSub(s));
+ let finSent=0;
+ try{finSent=await financeSweep(mode,(allSubs||[]).filter(isFinanceSub) as Sub[]);}catch(e){console.error("finance sweep",String((e as Error)?.message||e).slice(0,160));}
  const owners=[...new Set((subs||[]).map(s=>s.owner_id))];
  let sent=0;
  for(const owner of owners){
@@ -90,6 +95,29 @@ async function sweep(mode:"new"|"digest"){
    if(await sendTo(mine,{title:n.title,body:n.body,url:n.url,tag:n.tag}))sent++;
   }
  }
+ return sent+finSent;
+}
+
+async function financeSweep(mode:"new"|"digest",subs:Sub[]){
+ let sent=0;
+ const today=amsterdamDate();
+ const weekday=new Date(today+"T12:00:00Z").getUTCDay();
+ for(const owner of [...new Set(subs.map(s=>s.owner_id))]){
+  const mine=subs.filter(s=>s.owner_id===owner);
+  const {data:rows,error}=await admin.from("hub_records").select("record_type,status,payload").eq("owner_id",owner).eq("domain","money")
+   .in("record_type",["zzp_settings","zzp_invoice","zzp_expense","zzp_vat_filing","zzp_timer"]).neq("status","archived").limit(5000);
+  if(error){console.error("finance query",error.message);continue;}
+  const of=(t:string)=>(rows||[]).filter(r=>r.record_type===t).map(r=>r.payload);
+  const data={settings:of("zzp_settings")[0]||null,invoices:of("zzp_invoice"),expenses:of("zzp_expense"),filings:of("zzp_vat_filing").map((f:{quarter:string})=>f.quarter),timer:of("zzp_timer")[0]||null};
+  const candidates=financeNotices(data,{today,weekday,nowMs:Date.now(),mode});
+  if(!candidates.length)continue;
+  const {data:done}=await admin.rpc("push_srv_sent",{p_owner:owner,p_keys:candidates.flatMap(n=>n.keys)});
+  const fresh=candidates.filter(n=>!(done||[]).includes(n.key));
+  for(const n of fresh){
+   await admin.rpc("push_srv_mark",{p_owner:owner,p_keys:n.keys});
+   if(await sendTo(mine,{title:n.title,body:n.body,url:n.url,tag:n.tag}))sent++;
+  }
+ }
  return sent;
 }
 
@@ -111,9 +139,12 @@ Deno.serve(async req=>{
   if(req.method==="POST"){
    const body=await req.json().catch(()=>({}));
    if(body?.action!=="test")return json(o,400,{error:"Acción no válida."});
-   const {data:subs}=await admin.from("push_subscriptions").select("id,owner_id,endpoint,p256dh,auth").eq("owner_id",u.id);
-   if(!subs?.length)return json(o,404,{error:"Este usuario no tiene dispositivos activados."});
-   const ok=await sendTo(subs as Sub[],{title:"Rise",body:"Notificaciones activadas. Así te llegarán los avisos.",url:"/ajustes",tag:"rise-test"});
+   const fin=body?.app==="my-finance";
+   const {data:all}=await admin.from("push_subscriptions").select("id,owner_id,endpoint,p256dh,auth,label").eq("owner_id",u.id);
+   const subs=(all||[]).filter(s=>fin?isFinanceSub(s):!isFinanceSub(s));
+   if(!subs.length)return json(o,404,{error:"Este usuario no tiene dispositivos activados."});
+   const ok=await sendTo(subs as Sub[],fin?{title:"My Finance",body:"Avisos activados. Así te llegarán los recordatorios.",url:"/ajustes",tag:"fin-test"}
+    :{title:"Rise",body:"Notificaciones activadas. Así te llegarán los avisos.",url:"/ajustes",tag:"rise-test"});
    return json(o,200,{ok:ok>0,devices:subs.length,delivered:ok});
   }
   return json(o,405,{error:"Method not allowed"});

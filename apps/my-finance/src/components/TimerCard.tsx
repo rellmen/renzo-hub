@@ -9,6 +9,7 @@ import {Notice,Sheet} from "~/components/ui";
 import {clock,entryFromTimer,fromLocal,HOURS_KINDS,hoursBetween,localDate,localTime,type HoursKind,type Timer} from "~/lib/zzp";
 import {deleteZzp,startTimer,stopTimer,type Row} from "~/lib/zzp-records";
 import {cn} from "~/lib/format";
+import {useOnline} from "~/lib/offline";
 
 function useNow(active:boolean){
   const [now,setNow]=useState(()=>Date.now());
@@ -30,6 +31,7 @@ export function TimerCard({compact=false}:{compact?:boolean}){
   const {client,uid}=useSession();const qc=useQueryClient();
   const zzp=useZzp();const timer=zzp.data?.timer||null;
   const now=useNow(!!timer);
+  const online=useOnline();
   const [kind,setKind]=useState<HoursKind>("facturable");
   const [note,setNote]=useState("");
   const [stopping,setStopping]=useState(false);
@@ -43,27 +45,34 @@ export function TimerCard({compact=false}:{compact?:boolean}){
     {timer&&<div aria-hidden className="pointer-events-none absolute -top-20 -right-10 h-48 w-48 rounded-full opacity-30 blur-3xl" style={{background:"radial-gradient(circle, var(--series-3), transparent 70%)"}}/>}
     <div className="relative">
       <div className="flex items-center justify-between gap-2">
-        <p className="eyebrow flex items-center gap-1.5"><TimerIcon className="h-3.5 w-3.5"/>Temporizador</p>
+        <p className="eyebrow flex items-center gap-1.5"><TimerIcon className="h-3.5 w-3.5"/>{compact?"Horas ZZP":"Temporizador"}</p>
         {timer&&<span className="text-xs text-muted-foreground">Desde las {localTime(timer.payload.started_at)}{localDate(timer.payload.started_at)!==localDate(new Date(now).toISOString())?` del ${localDate(timer.payload.started_at)}`:""}</span>}
       </div>
       {timer?<>
-        <p className="tabular mt-2 text-5xl leading-none font-semibold tracking-tight text-foreground sm:text-6xl" aria-live="off">{clock(now-Date.parse(timer.payload.started_at))}</p>
+        <p className={cn("tabular mt-2 leading-none font-semibold tracking-tight text-foreground",compact?"text-4xl":"text-5xl sm:text-6xl")} aria-live="off">{clock(now-Date.parse(timer.payload.started_at))}</p>
         <p className="mt-2 truncate text-sm text-muted-foreground">{HOURS_KINDS[timer.payload.kind]}{timer.payload.note?` · ${timer.payload.note}`:""}</p>
         {now-Date.parse(timer.payload.started_at)>10*3600e3&&<Notice tone="warn" className="mt-3">Lleva más de 10 horas en marcha. ¿Se te olvidó pararlo? Al terminar puedes corregir la hora de fin.</Notice>}
         <div className="mt-4 flex flex-wrap gap-2">
-          <button type="button" className="btn-gold flex-1 sm:flex-none" onClick={()=>{setErr("");setStopping(true);}}><Square className="h-4 w-4"/>Terminar</button>
+          <button type="button" className="btn-gold flex-1 sm:flex-none" disabled={!online} onClick={()=>{setErr("");setStopping(true);}}><Square className="h-4 w-4"/>Terminar</button>
           <button type="button" className="btn-ghost" disabled={discard.isPending} onClick={()=>{if(confirm("¿Descartar este tiempo sin guardarlo?"))discard.mutate(timer);}}><X className="h-4 w-4"/>Descartar</button>
         </div>
       </>:<>
-        <p className={cn("mt-1 text-sm text-muted-foreground",compact&&"hidden sm:block")}>Pulsa al empezar y al acabar: las horas se guardan solas.</p>
+        {compact?<div className="mt-2.5 flex gap-2">
+          <label className="min-w-0 flex-1"><span className="sr-only">Tipo de trabajo</span>
+            <select className="field min-h-11" value={kind} onChange={e=>setKind(e.target.value as HoursKind)}>
+              {(Object.entries(HOURS_KINDS) as [HoursKind,string][]).map(([k,v])=><option key={k} value={k}>{v}</option>)}
+            </select></label>
+          <button type="button" className="btn-gold shrink-0" disabled={start.isPending||!online} onClick={()=>start.mutate()}><Play className="h-4 w-4"/>Empezar</button>
+        </div>:<>
+        <p className="mt-1 text-sm text-muted-foreground">Pulsa al empezar y al acabar: las horas se guardan solas.</p>
         <div className="mt-3 flex flex-wrap gap-1.5" role="radiogroup" aria-label="Tipo de trabajo">
           {(Object.entries(HOURS_KINDS) as [HoursKind,string][]).map(([k,v])=><button key={k} type="button" role="radio" aria-checked={kind===k} onClick={()=>setKind(k)}
             className={cn("min-h-9 rounded-full border px-3 text-xs font-semibold",kind===k?"border-[color:var(--series-3)]/60 bg-[color:var(--series-3)]/15 text-[color:var(--series-3)]":"border-hairline text-muted-foreground")}>{v}</button>)}
         </div>
         <div className="mt-3 flex gap-2">
           <label className="min-w-0 flex-1"><span className="sr-only">Nota</span><input className="field" placeholder="Nota (opcional): ruta Isero, web…" value={note} onChange={e=>setNote(e.target.value)} maxLength={120}/></label>
-          <button type="button" className="btn-gold shrink-0" disabled={start.isPending} onClick={()=>start.mutate()}><Play className="h-4 w-4"/>Empezar</button>
-        </div>
+          <button type="button" className="btn-gold shrink-0" disabled={start.isPending||!online} onClick={()=>start.mutate()}><Play className="h-4 w-4"/>Empezar</button>
+        </div></>}
       </>}
       {err&&<Notice tone="error" className="mt-3">{err}</Notice>}
     </div>
