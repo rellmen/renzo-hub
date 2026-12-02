@@ -1,5 +1,15 @@
 # RISE HUB (antes Renzo Hub) · versión vigente
 
+## My Finance 1.2.0 en producción · 2 diciembre 2026
+
+Autorización de Renzo (02-12-2026): «Implementa las funciones de 1 al 7 en orden… Te doy permiso para que lo subas en produccion una vez finalizado», y **opción A**: quitar Money de Rise con enlace a My Finance. PR #201 y #203 hacia staging; esta rama lleva a `production` SOLO los cambios de My Finance y de la opción A (no la Economía ampliada de #198, que necesita cargar claves en la base de producción).
+
+- **App** `apps/my-finance`, proyecto Vercel `rise-my-finance`, dominio `rise-my-finance.vercel.app`, Supabase producción `mgncykyrhavpepfggmng` (variables públicas en Production). Pestañas Inicio · Movimientos · Ingresos · ZZP · Patrimonio · Ajustes. Datos ZZP en `hub_records` money (`zzp_settings|zzp_invoice|zzp_expense|zzp_hours|zzp_vat_filing|zzp_timer|zzp_bank_tx`), sin migraciones.
+- **1.2.0:** (1) importar CSV de Knab en ZZP › Banco; (2) avisos push (BTW, nómina del miércoles, temporizador olvidado, facturas vencidas) con `push-notify` + `finance.mjs`; (3) informe anual en PDF (Jaaroverzicht); (4) subida de nóminas con aviso si falta la clave de servidor; (5) Movimientos › Tickets con OCR local (tesseract autoalojado, CSP `wasm-unsafe-eval`); (6) temporizador compacto en Inicio; (7) sin conexión: service worker con la app (nunca /api ni Supabase), copia local de lecturas 14 días borrada al cerrar sesión, escrituras desactivadas sin red.
+- **Rise (opción A):** el hub Money es ahora un enlace a My Finance (barra lateral y dock). `/dinero`, `/gastos` y `/nominas` redirigen en producción a My Finance; `?quedarse=1` mantiene la vista antigua como respaldo. Turnos y Coche siguen en Rise.
+- **Pendiente de Renzo:** añadir `SUPABASE_SECRET_KEY` (Sensitive, solo Production) en `rise-my-finance` para subir nóminas; repo aún público; probar con su cuenta real en el iPhone.
+- **Rollback:** dominio `rise-my-finance.vercel.app` al despliegue anterior o pausar el proyecto; Rise: revertir el merge en `production` (las rutas Money siguen intactas detrás de la redirección).
+
 ## Rediseño de Mis prioridades en producción · 6 noviembre 2026
 
 Release React 2.62.1. **Renzo aprueba el rediseño #177 (06-11-2026: «Lo apruebo, el rediseño»).** Se publica solo `PriorityBoard` (progreso con barra, «Tu siguiente acción») y su test; sin cambios de datos. La Economía ampliada (#198) sigue solo en staging hasta cargar sus claves en producción.

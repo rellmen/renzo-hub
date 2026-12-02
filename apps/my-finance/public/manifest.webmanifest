@@ -1,0 +1,17 @@
+{
+  "id": "/",
+  "name": "My Finance",
+  "short_name": "My Finance",
+  "description": "Finanzas personales y ZZP · app de Rise",
+  "lang": "es",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#141118",
+  "theme_color": "#141118",
+  "icons": [
+    {"src": "/icon-192.png", "type": "image/png", "sizes": "192x192", "purpose": "any"},
+    {"src": "/icon-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any"},
+    {"src": "/icon-maskable-512.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable"}
+  ]
+}

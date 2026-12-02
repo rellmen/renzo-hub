@@ -17,10 +17,11 @@ import {FinancialGoals} from "@/components/rise/FinancialGoals";
 import {SalaryReconciliation} from "@/components/rise/SalaryReconciliation";
 import {RecurringExpenses} from "@/components/rise/RecurringExpenses";
 import {MonthClosePanel} from "@/components/rise/MonthClosePanel";
+import {MovedToMyFinance} from "@/components/rise/MovedToMyFinance";
 
 export const Route=createFileRoute("/dinero")({
   head:()=>pageHead("Money","Ingresos, gastos y patrimonio conocidos a partir de tus registros financieros privados."),
-  component:Money,
+  component:()=><><MovedToMyFinance from="/dinero"/><Money/></>,
 });
 /** Una idea por pestaña (6-11-2026): Mes para leer, Cierre para conciliar, Patrimonio y Presupuesto para editar. */
 const TABS=[{id:"mes",label:"Mes"},{id:"cierre",label:"Cierre"},{id:"patrimonio",label:"Patrimonio"},{id:"presupuesto",label:"Presupuesto"}] as const;

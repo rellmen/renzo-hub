@@ -1,6 +1,7 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
-import { ChevronDown, Command, LayoutGrid, Search, Star, LogOut, UserRound } from "lucide-react";
+import { ChevronDown, Command, ExternalLink, LayoutGrid, Search, Star, LogOut, UserRound, Wallet } from "lucide-react";
+import { myFinanceHref } from "@/lib/my-finance";
 import { APP_BY_ID, appForPath, requireApp, type AppEntry } from "@/lib/apps";
 import { HUBS, hubOfApp, type Hub } from "@/lib/hubs";
 import { HubSections } from "./HubSections";
@@ -66,6 +67,12 @@ function DesktopSidebar() {
         <div>
           <div className="eyebrow px-3 pb-1.5 text-muted-foreground/70">Hubs</div>
           {HUBS.filter((h) => h.id !== "inicio").map((h) => {
+            // Money vive ahora en My Finance (opción A, 02-12-2026): enlace directo en lugar del hub.
+            if (h.id === "money") return (
+              <a key={h.id} href={myFinanceHref()} className="flex min-h-10 w-full items-center gap-3 rounded-xl px-3 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/60">
+                <Wallet className="h-[17px] w-[17px] shrink-0" style={{ color: h.accent }} />My Finance<ExternalLink className="ml-auto h-3.5 w-3.5 text-muted-foreground/60" />
+              </a>
+            );
             const open = openCats.includes(h.id);
             const apps = h.sections.map((x) => requireApp(x.appId));
             const here = curCat === h.id;
@@ -130,7 +137,13 @@ function MobileDock() {
       <ul className="mx-auto grid max-w-lg grid-cols-6 px-1">
         <li><DockHub hub={hub("inicio")} active={currentHub?.id === "inicio"} /></li>
         <li><DockHub hub={hub("academy")} active={currentHub?.id === "academy"} /></li>
-        <li><DockHub hub={hub("money")} active={currentHub?.id === "money"} /></li>
+        <li>
+          <a href={myFinanceHref()} aria-label="My Finance (abre la app de finanzas)"
+            className="relative flex h-16 flex-col items-center justify-center gap-1 rounded-xl text-[0.66rem] font-medium text-muted-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/60">
+            <Wallet className="h-[22px] w-[22px]" strokeWidth={1.8} style={{ color: "var(--money)" }} />
+            <span className="max-w-full truncate px-0.5">Finance</span>
+          </a>
+        </li>
         <li>
           <button
             type="button" onClick={() => setLauncherOpen(true)} aria-haspopup="dialog" aria-expanded={launcherOpen} aria-label="Apps: abrir lanzador"

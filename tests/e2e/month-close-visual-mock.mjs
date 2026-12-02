@@ -35,6 +35,8 @@ try{
  for(const [label,opts] of [['iphone',{...devices['iPhone 13'],defaultBrowserType:undefined}],['desktop',{viewport:{width:1440,height:900}}]]){
   const context=await browser.newContext(opts);
   const page=await context.newPage();
+  // Los datos simulados son de octubre de 2026: fija el reloj del navegador para que la prueba no caduque con la fecha real.
+  await page.clock.setFixedTime(new Date('2026-11-06T12:00:00+01:00'));
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await context.route('https://ci-placeholder.supabase.co/**',async route=>{
    const req=route.request(),url=new URL(req.url());
