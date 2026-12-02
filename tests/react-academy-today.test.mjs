@@ -88,13 +88,14 @@ test('Siguiente paso: uno solo, UOC primero hasta abril y ajustado al turno',()=
  assert.equal(idioma.kind,'idioma');assert.equal(idioma.search.idioma,'nl');
 });
 
-test('Car vive en Gastos y /car redirige allí; Idiomas tiene las tres pestañas',()=>{
+test('Car vive en Gastos y /car redirige allí; Academy e Idiomas abren Rise Academy',()=>{
  const src=p=>readFileSync(new URL('../apps/rise-react/src/'+p,import.meta.url),'utf8');
  assert.match(src('routes/car.tsx'),/redirect\(\{to:'\/gastos',hash:'coche'/);
  assert.match(src('routes/gastos.tsx'),/<CarPanel month=\{month\}\/>/);
  assert.match(src('components/rise/money/CarPanel.tsx'),/Gastos fijos · Coche/);
- assert.match(src('routes/aprender.tsx'),/Inglés · examen UOC/);
- assert.match(src('routes/academia.tsx'),/search=\{\{idioma:"uoc"\}\}/);
+ // 02-12-2026: +25 e idiomas viven en la app Rise Academy; las rutas antiguas solo llevan allí.
+ for(const r of ['academy','academia','aprender'])assert.match(src('routes/'+r+'.tsx'),/<AcademyMoved route="\/[a-z]+"/);
+ assert.match(readFileSync(new URL('../apps/academy/src/pages/Estudiar.tsx',import.meta.url),'utf8'),/"nl","en"/);
 });
 
 test('Academy Hoy sigue la materia del roadmap para elegir la lección',()=>{

@@ -1,5 +1,18 @@
 # RISE HUB (antes Renzo Hub) · versión vigente
 
+## Rise Academy · app independiente de estudio · 2 diciembre 2026 · PR hacia staging
+
+Decisión de Renzo (02-12-2026): Academy sale de Rise como app propia, con el mismo modelo que My Finance. Respuestas: alcance **+25 e idiomas** (Data y Carrera se queda en Rise), carpeta `apps/academy` en este repo con dominio propio y la misma Supabase, **Academy se quita de Rise y queda solo un acceso**, y las 120 lecciones se estudian ya con marca de borrador.
+
+- Pestañas: Hoy · Estudiar · Repasar · Exámenes · Progreso (+ Ajustes). Móvil con barra inferior; ordenador con barra lateral. Color de la app: `--learn`.
+- **Modo foco** (`/leccion/:id`): lección a pantalla completa sin navegación, temporizador de sesión (minutos de Ajustes), pantalla encendida si el navegador lo permite. El tiempo solo corre con la pantalla visible y se guarda como `hub_records` learning/`study_session` (id estable, se actualiza cada minuto). Sin migraciones.
+- Reutiliza sin copiar el motor de Rise: lector de lecciones, práctica y diagnóstico, simulacros, repasos espaciados, SelfLearn (vocabulario, checkpoints, tutor), turnos. Mismas claves de React Query.
+- Progreso: minutos medidos por semana (12 semanas), lecciones por materia, dominio por habilidad, ritmo necesario hasta la fase específica, simulacros.
+- Rise 2.63.0: `/academy`, `/academia` y `/aprender` muestran «Ahora es una app propia» y abren la pantalla equivalente de Rise Academy (`lib/academy-app.mjs`; producción abre producción y staging/previews abren staging). En el hub Academy de Rise quedan Rise Academy, Data & Carrera y Biblioteca.
+- `nocturne-environment.mjs`: dominios de producción de Rise Academy y regla `rise-academy-*.vercel.app` → staging.
+- Pruebas: vitest Academy 12/12, tsc y build; Rise vitest 130/130 y tsc; raíz con los mismos 12 fallos ya existentes en `staging`. QA visual con sesión y datos SIMULADOS (`tests/e2e/academy-app-visual-mock.mjs`) en iPhone 13 y 1440 px, 10 vistas, sin errores ni desbordes.
+- No verificado: con datos reales de staging en el iPhone de Renzo; guardado real de sesiones de foco.
+
 ## My Finance · app independiente · 1 diciembre 2026 · PR hacia staging
 
 Decisión de Renzo (01-12-2026): separar Rise en apps personales independientes; la primera es **My Finance** (después Academy). Opción A en todo: carpeta `apps/my-finance` en este repo con dominio propio, misma base Supabase, Turnos dentro de Ingresos, facturas ZZP creadas en la app, repo a privado.

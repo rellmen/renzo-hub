@@ -3,7 +3,7 @@ import { BookOpen, Briefcase, Dumbbell, Home, Settings, Sparkles, Wallet, Flower
 export const NAV = [
   { to: "/", label: "Centro de mando", short: "Inicio", icon: Home, accent: "var(--gold)" },
   { to: "/ares", label: "Ares AI", short: "Ares", icon: Sparkles, accent: "var(--ares)" },
-  { to: "/academy", label: "Academy", short: "Academy", icon: GraduationCap, accent: "var(--learn)" },
+  { to: "/academy", label: "Rise Academy", short: "Academy", icon: GraduationCap, accent: "var(--learn)" },
   { to: "/aprender", label: "Idiomas", short: "Idiomas", icon: BookOpen, accent: "var(--learn)" },
   { to: "/academia", label: "UOC +25", short: "UOC +25", icon: GraduationCap, accent: "var(--learn)" },
   { to: "/gym", label: "Gym", short: "Gym", icon: Dumbbell, accent: "var(--gym)" },

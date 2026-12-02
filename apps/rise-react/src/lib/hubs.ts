@@ -24,12 +24,12 @@ export type Hub = {
 export const HUBS: Hub[] = [
   { id: "inicio", label: "Inicio", short: "Inicio", blurb: "Resumen del día, roadmap y XP", icon: Home, accent: "var(--gold)",
     sections: [{ appId: "inicio", label: "Hoy" }, { appId: "roadmap", label: "Roadmap" }, { appId: "quests", label: "XP y Quests" }] },
-  { id: "academy", label: "Academy", short: "Academy", blurb: "Todo lo que estudias", icon: GraduationCap, accent: "var(--learn)",
+  { id: "academy", label: "Academy", short: "Academy", blurb: "Rise Academy, data y lecturas", icon: GraduationCap, accent: "var(--learn)",
     sections: [
-      // Orden hasta el examen UOC (abril 2027): primero lo que más pesa en la prueba.
-      { appId: "academy", label: "Hoy" },
-      { appId: "academia", label: "UOC +25" },
-      { appId: "aprender", label: "Idiomas" },
+      // 02-12-2026: +25 e idiomas viven en la app propia Rise Academy; aquí solo queda el acceso.
+      { appId: "academy", label: "Rise Academy" },
+      { appId: "academia", label: "UOC +25", tab: false },
+      { appId: "aprender", label: "Idiomas", tab: false },
       { appId: "career", label: "Data & Carrera" },
       { appId: "news", label: "Biblioteca" },
     ] },

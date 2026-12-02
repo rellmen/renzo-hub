@@ -10,7 +10,9 @@ const PRODUCTION_HOSTS=new Set([
   "renzo-hub.vercel.app","rise-hub-renzojesus99-1996.vercel.app",
   "rise-hub-classic-renzojesus99-1996.vercel.app",
   // My Finance (app independiente, mismo backend de producción)
-  "rise-my-finance.vercel.app","rise-my-finance-renzojesus99-1996.vercel.app"
+  "rise-my-finance.vercel.app","rise-my-finance-renzojesus99-1996.vercel.app",
+  // Rise Academy (app independiente de estudio, mismo backend de producción)
+  "rise-academy.vercel.app","rise-academy-renzojesus99-1996.vercel.app"
 ]);
 const STAGING_HOSTS=new Set([
   "rise-hub-nocturne-qa.vercel.app",
@@ -24,6 +26,8 @@ export function backendEnvironmentForHost(hostname){
  if(STAGING_HOSTS.has(host)||/^renzo-hub-2-1-staging-[a-z0-9-]+\.vercel\.app$/.test(host))return "staging";
  // Previews de My Finance (por rama o por despliegue): siempre staging, nunca producción.
  if(/^rise-my-finance-[a-z0-9-]+\.vercel\.app$/.test(host))return "staging";
+ // Previews de Rise Academy: igual, siempre staging.
+ if(/^rise-academy-[a-z0-9-]+\.vercel\.app$/.test(host))return "staging";
  return null;
 }
 export function verifyNocturneBackendIsolation(config,{hostname="",releaseTarget=""}={}){

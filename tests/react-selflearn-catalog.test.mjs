@@ -37,8 +37,11 @@ test('Snapshot keeps authenticated unfinished sessions instead of resetting them
  assert.equal(out.goals.en,'C1');
 });
 test('React SelfLearn may read cloud state but must not save demo progress locally',()=>{
- const route=readFileSync(new URL('../apps/rise-react/src/routes/aprender.tsx',import.meta.url),'utf8');
- assert.match(route,/loadLearningSnapshot/);
+ // 02-12-2026: la pantalla de idiomas vive en Rise Academy (apps/academy); la invariante se mantiene allí.
+ const route=readFileSync(new URL('../apps/academy/src/components/Idioma.tsx',import.meta.url),'utf8');
+ const data=readFileSync(new URL('../apps/academy/src/hooks/data.ts',import.meta.url),'utf8');
+ assert.match(data,/loadLearningSnapshot/);
+ assert.match(route,/useLearning\(\)/);
  assert.match(route,/completedUnitIds/);
  assert.match(route,/courseUnits|selected\.units/);
  assert.doesNotMatch(route,/useLocalStorage|\bCOURSES\s*=\s*\{/);
