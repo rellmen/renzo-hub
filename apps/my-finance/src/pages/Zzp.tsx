@@ -11,6 +11,8 @@ import {addDays,DEFAULT_SETTINGS,EXPENSE_CATEGORIES,HOURS_KINDS,HOURS_TARGET,inv
   type Expense,type HoursEntry,type HoursKind,type Invoice,type InvoiceLine,type InvoiceStatus,type VatRate} from "~/lib/zzp";
 import {deleteZzp,markVatFiled,saveZzp,type Row,type ZzpData} from "~/lib/zzp-records";
 import {downloadInvoice} from "~/lib/invoice-pdf";
+import {annualData,downloadAnnualReport} from "~/lib/annual-report";
+import {FileDown} from "lucide-react";
 import {TimerCard} from "~/components/TimerCard";
 import {Banco,knabBalance,pendingSuggestions} from "~/pages/ZzpBanco";
 import {fromLocal,hoursBetween,localTime} from "~/lib/zzp";
@@ -104,7 +106,28 @@ function Resumen({d,x,setTab}:{d:ZzpData;x:{year:ReturnType<typeof yearSummary>;
         <button type="button" className="mt-2 text-xs text-gold underline" onClick={()=>setTab("horas")}>Registrar horas</button>
       </Card>
     </div>
+    <AnnualReport d={d}/>
   </div>;
+}
+
+function AnnualReport({d}:{d:ZzpData}){
+  const today=todayAms();
+  const years=[...new Set([...d.invoices.map(r=>r.payload.issue_date.slice(0,4)),...d.expenses.map(r=>r.payload.date.slice(0,4)),today.slice(0,4)])].sort().reverse();
+  // En enero-abril lo normal es preparar el año anterior.
+  const [year,setYear]=useState(()=>Number(today.slice(5,7))<=4&&years.includes(String(Number(today.slice(0,4))-1))?String(Number(today.slice(0,4))-1):years[0]!);
+  const [busy,setBusy]=useState(false);const [err,setErr]=useState("");
+  const s=d.settings?.payload||DEFAULT_SETTINGS;
+  const data=useMemo(()=>annualData(year,{invoices:d.invoices.map(r=>r.payload),expenses:d.expenses.map(r=>r.payload),hours:d.hours.map(r=>r.payload),
+    filings:d.filings.map(r=>r.payload.quarter),bank:d.bank.map(r=>r.payload),settings:s,today}),[d,year,s,today]);
+  return <Card eyebrow="Aangifte inkomstenbelasting" title="Informe anual en PDF"
+    action={<select aria-label="Año" className="field min-h-9 w-auto text-xs" value={year} onChange={e=>setYear(e.target.value)}>{years.map(y=><option key={y}>{y}</option>)}</select>}>
+    <p className="text-sm text-muted-foreground">Resumen del año, facturas, gastos por categoría, BTW de cada trimestre, horas y cuenta de Knab. Para tu declaración o para tu asesor.</p>
+    <div className="mt-3 grid grid-cols-3 gap-2"><Kpi label="Ventas" value={euro(data.summary.invoiced,false)}/><Kpi label="Gastos" value={euro(data.summary.costs,false)}/><Kpi label="Beneficio" value={euro(data.summary.profit,false)}/></div>
+    {Number(year)===Number(today.slice(0,4))&&<p className="mt-2 text-xs text-[color:var(--status-warning)]">El año {year} aún no ha terminado: el informe saldrá incompleto.</p>}
+    {err&&<Notice tone="error" className="mt-3">{err}</Notice>}
+    <button type="button" className="btn-gold mt-3" disabled={busy} onClick={()=>{setBusy(true);setErr("");downloadAnnualReport(data,s,today).catch(()=>setErr("No se pudo generar el PDF.")).finally(()=>setBusy(false));}}>
+      <FileDown className="h-4 w-4"/>{busy?"Generando…":`Descargar informe ${year}`}</button>
+  </Card>;
 }
 
 /* ---------------- Facturas ---------------- */
