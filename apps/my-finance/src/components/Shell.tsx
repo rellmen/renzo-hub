@@ -1,10 +1,11 @@
 import {NavLink,Outlet,useLocation} from "react-router-dom";
 import {useEffect} from "react";
-import {ArrowLeftRight,Briefcase,Building2,Home,Landmark,RefreshCw,Settings} from "lucide-react";
+import {ArrowLeftRight,Briefcase,Building2,CloudOff,Home,Landmark,RefreshCw,Settings} from "lucide-react";
 import {useIsFetching,useQueryClient} from "@tanstack/react-query";
 import {cn} from "~/lib/format";
 import {useSession} from "~/hooks/data";
 import {TimerPill} from "~/components/TimerCard";
+import {useOnline,useReadOnlyOffline} from "~/lib/offline";
 
 export const NAV=[
   {to:"/",label:"Inicio",icon:Home},
@@ -20,9 +21,18 @@ export function Wordmark({className}:{className?:string}){
   </span>;
 }
 
+function OfflineBanner(){
+  const online=useOnline(),readOnly=useReadOnlyOffline();
+  if(online&&!readOnly)return null;
+  return <div role="status" className="mb-4 flex items-start gap-2.5 rounded-2xl border border-[color:var(--status-warning)]/40 bg-[color:var(--status-warning)]/10 px-4 py-3 text-sm">
+    <CloudOff className="mt-0.5 h-4 w-4 shrink-0 text-[color:var(--status-warning)]"/>
+    <p><strong>Sin conexión.</strong> Ves la última copia guardada en este dispositivo. Para guardar cambios, subir archivos o usar el temporizador necesitas internet.{readOnly&&" Al volver la conexión se renueva tu sesión sola."}</p>
+  </div>;
+}
+
 function RefreshButton(){
-  const qc=useQueryClient(),fetching=useIsFetching();
-  return <button type="button" className="icon-btn h-10 w-10" aria-label="Actualizar datos" disabled={fetching>0}
+  const qc=useQueryClient(),fetching=useIsFetching(),online=useOnline();
+  return <button type="button" className="icon-btn h-10 w-10" aria-label="Actualizar datos" disabled={fetching>0||!online}
     onClick={()=>void qc.invalidateQueries()}><RefreshCw className={cn("h-4 w-4",fetching>0&&"animate-spin")}/></button>;
 }
 
@@ -61,6 +71,7 @@ export function Shell(){
       <div className="hidden justify-end gap-2 px-8 pt-6 lg:flex"><TimerPill/><RefreshButton/></div>
 
       <main className="mx-auto w-full max-w-[1240px] px-4 pt-4 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6 lg:px-8 lg:pt-2 lg:pb-12">
+        <OfflineBanner/>
         <Outlet/>
       </main>
 
