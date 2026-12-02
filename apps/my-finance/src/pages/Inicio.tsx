@@ -11,6 +11,7 @@ import {Card,Empty,Kpi,Loading,Notice,PageTitle,Badge} from "~/components/ui";
 import {Donut,Legend,LimitBar,PairBars,topSlices} from "~/components/charts";
 import {cn,dayLong,dayShort,daysUntil,euro,lastMonths,monthLong,monthShort,todayAms} from "~/lib/format";
 import {knabBalance} from "~/pages/ZzpBanco";
+import {TimerCard} from "~/components/TimerCard";
 import {quarterOf,vatQuarter,yearSummary,STATUS_LABEL,invoiceDisplayStatus} from "~/lib/zzp";
 
 const EXPENSE_IDS=new Set(CATEGORIES.filter((c:any)=>c.kind==="expense").map((c:any)=>c.id));
@@ -57,7 +58,8 @@ export function Inicio(){
   if(money.error)return <><PageTitle eyebrow="Inicio" title={greeting}/><Notice tone="error">No se pudieron cargar tus movimientos. No se muestran cifras parciales. Pulsa actualizar arriba.</Notice></>;
   if(!data?.txCount)return <><PageTitle eyebrow="Inicio" title={greeting}/>
     <Empty icon={<Wallet className="h-5 w-5"/>} title="Empieza importando un extracto" text="Sube el CSV de ING o el extracto de Revolut y aquí verás tu mes, tus gastos y tu ahorro."
-      action={<Link to="/movimientos?t=importar" className="btn-gold"><FileUp className="h-4 w-4"/>Importar extracto</Link>}/></>;
+      action={<Link to="/movimientos?t=importar" className="btn-gold"><FileUp className="h-4 w-4"/>Importar extracto</Link>}/>
+    <div className="mt-4"><TimerCard compact/></div></>;
 
   const savings=view?.cash??0;
   return <div className="space-y-4 sm:space-y-5">
@@ -68,6 +70,9 @@ export function Inicio(){
         </select></label>}/>
 
     {(data.noRevolutStatement||(data.possibleRevolutGap??0)>0)&&<Notice tone="warn">Falta el extracto de Revolut de este periodo: el gasto puede estar incompleto. <Link className="text-gold underline" to="/movimientos?t=importar">Importar</Link></Notice>}
+
+    {/* Temporizador ZZP: empezar/parar sin salir de Inicio */}
+    <TimerCard compact/>
 
     {/* Héroe: balance del mes */}
     <section className="surface rim relative overflow-hidden p-5 sm:p-7">
