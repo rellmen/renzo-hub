@@ -12,9 +12,10 @@ import {addDays,DEFAULT_SETTINGS,EXPENSE_CATEGORIES,HOURS_KINDS,HOURS_TARGET,inv
 import {deleteZzp,markVatFiled,saveZzp,type Row,type ZzpData} from "~/lib/zzp-records";
 import {downloadInvoice} from "~/lib/invoice-pdf";
 import {TimerCard} from "~/components/TimerCard";
+import {Banco,knabBalance,pendingSuggestions} from "~/pages/ZzpBanco";
 import {fromLocal,hoursBetween,localTime} from "~/lib/zzp";
 
-const TAB_IDS=["resumen","facturas","gastos","btw","horas"] as const;
+const TAB_IDS=["resumen","facturas","gastos","banco","btw","horas"] as const;
 const statusTone=(s:InvoiceStatus|"overdue")=>s==="paid"?"good":s==="overdue"?"bad":s==="sent"?"info":s==="cancelled"?"neutral":"warn";
 
 function useZzpMutation(){
@@ -34,9 +35,10 @@ export function Zzp(){
     return {inv,exp,hrs,filed,year:yearSummary(today.slice(0,4),inv,exp,hrs,filed,s,today),quarters:vatQuarters(inv,exp,filed,today,s.started)};
   },[d,today,s]);
   const overdue=d?.invoices.filter(r=>invoiceDisplayStatus(r.payload,today)==="overdue").length||0;
+  const bankPending=useMemo(()=>d?pendingSuggestions(d).length:0,[d]);
   return <div className="space-y-4">
     <PageTitle eyebrow="ZZP · Nodalys" title={s.business_name||"Tu empresa"} subtitle="Facturas, gastos, BTW trimestral, reserva de impuestos y horas. Solo el dinero: clientes y ventas siguen en Nodalys."/>
-    <Tabs label="Apartados ZZP" value={tab} onChange={setTab} tabs={[{id:"resumen",label:"Resumen"},{id:"facturas",label:"Facturas",badge:overdue||null},{id:"gastos",label:"Gastos"},{id:"btw",label:"BTW"},{id:"horas",label:"Horas"}]}/>
+    <Tabs label="Apartados ZZP" value={tab} onChange={setTab} tabs={[{id:"resumen",label:"Resumen"},{id:"facturas",label:"Facturas",badge:overdue||null},{id:"gastos",label:"Gastos"},{id:"banco",label:"Banco",badge:bankPending||null},{id:"btw",label:"BTW"},{id:"horas",label:"Horas"}]}/>
     {zzp.isLoading&&<Loading/>}
     {zzp.error&&<Notice tone="error">No se pudieron cargar tus datos ZZP.</Notice>}
     {d&&!d.settings&&<Notice tone="warn">Completa los datos de tu empresa (KVK, btw-id, IBAN) en <Link to="/ajustes" className="text-gold underline">Ajustes</Link> para que tus facturas en PDF salgan completas.</Notice>}
@@ -45,6 +47,7 @@ export function Zzp(){
       {tab==="resumen"&&<Resumen d={d} x={derived} setTab={setTab}/>}
       {tab==="facturas"&&<Facturas d={d}/>}
       {tab==="gastos"&&<Gastos d={d}/>}
+      {tab==="banco"&&<Banco d={d}/>}
       {tab==="btw"&&<Btw d={d} quarters={derived.quarters}/>}
       {tab==="horas"&&<Horas d={d} year={derived.year}/>}
     </>}
@@ -79,6 +82,10 @@ function Resumen({d,x,setTab}:{d:ZzpData;x:{year:ReturnType<typeof yearSummary>;
             <p className="text-xs text-muted-foreground">Sobre el beneficio. Tu sueldo de DHL ya ocupa los tramos bajos, así que este dinero tributa a tu tipo marginal. Ajusta el % con tu asesor.</p></div>
           <div className="rounded-xl border border-gold/35 bg-gold/[0.06] p-3"><div className="flex justify-between text-sm font-semibold"><span>Total a apartar</span><span className="tabular">{euro(y.reserveTotal)}</span></div>
             <p className="mt-1 text-xs text-muted-foreground">Déjalo en la cuenta de Nodalys (Knab) y no lo gastes.</p></div>
+          {(()=>{const b=knabBalance(d);if(!b)return <p className="text-xs text-muted-foreground">Importa el extracto de Knab (pestaña Banco) para comparar con tu saldo.</p>;
+            const free=round2(b.amount-y.reserveTotal);
+            return <div className="space-y-1 text-sm"><div className="flex justify-between"><span className="text-muted-foreground">Saldo en Knab ({dayShort(b.date)})</span><span className="tabular">{euro(b.amount)}</span></div>
+              <div className="flex justify-between font-semibold"><span>{free>=0?"Libre para ti":"Te falta apartar"}</span><span className={`tabular ${free<0?"text-[color:var(--status-critical)]":"text-[color:var(--status-good)]"}`}>{euro(Math.abs(free))}</span></div></div>;})()}
         </div>
       </Card>
     </div>
@@ -256,9 +263,9 @@ function Gastos({d}:{d:ZzpData}){
     </Sheet>
   </div>;
 }
-function ExpenseForm({original,onSaved}:{original:Row<Expense>|null;onSaved:()=>void}){
+export function ExpenseForm({original,initial,onSaved}:{original:Row<Expense>|null;initial?:Partial<Expense>;onSaved:()=>void}){
   const {client,uid}=useSession();const run=useZzpMutation();
-  const [e,setE]=useState<Expense>(()=>original?.payload||{date:todayAms(),supplier:"",description:"",amount_incl:0,vat_rate:21,vat_amount:0,category:"software"});
+  const [e,setE]=useState<Expense>(()=>original?.payload||{date:todayAms(),supplier:"",description:"",amount_incl:0,vat_rate:21,vat_amount:0,category:"software",...initial});
   const [manualVat,setManualVat]=useState(false);const [err,setErr]=useState("");
   const set=(p:Partial<Expense>)=>setE(v=>{const n={...v,...p};if(!manualVat&&(p.amount_incl!==undefined||p.vat_rate!==undefined))n.vat_amount=vatFromGross(n.amount_incl,n.vat_rate);return n;});
   const save=useMutation({mutationFn:async()=>{const c={...e,supplier:e.supplier.trim(),amount_incl:round2(e.amount_incl),vat_amount:round2(e.vat_amount)};const x=validateExpense(c);if(x)throw Error(x);

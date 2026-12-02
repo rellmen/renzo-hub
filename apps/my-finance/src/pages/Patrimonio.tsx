@@ -5,7 +5,9 @@ import {loadBankTxs} from "@/lib/legacy-money/finance/data.js";
 import {netWorthHistory} from "@/lib/legacy-money/finance/networth.js";
 import {AssetValuationEditor} from "@/components/rise/AssetValuationEditor";
 import {FinancialGoals} from "@/components/rise/FinancialGoals";
-import {useMoney,useSession} from "~/hooks/data";
+import {useMoney,useSession,useZzp} from "~/hooks/data";
+import {knabBalance} from "~/pages/ZzpBanco";
+import {Building2} from "lucide-react";
 import {Badge,Card,Empty,Kpi,Loading,Notice,PageTitle,Progress,Tabs,useTab} from "~/components/ui";
 import {Trend} from "~/components/charts";
 import {dayShort,euro,lastMonths,monthShort,todayAms} from "~/lib/format";
@@ -81,7 +83,7 @@ function Resumen(){
             <CreditCard className="h-4 w-4 shrink-0 text-[color:var(--series-2)]"/><span className="min-w-0 flex-1 truncate text-sm">{v.name}</span>
             {v.stale&&<Badge tone="warn">Antiguo</Badge>}<span className="tabular text-sm font-semibold">− {euro(v.value)}</span></li>)}
         </ul>
-        <p className="px-4 pt-2 pb-4 text-xs text-muted-foreground sm:px-5">La cuenta de Nodalys (Knab) aún no se importa: su dinero no aparece aquí.</p>
+        <KnabRow/>
       </Card>
     </div>
   </div>;
@@ -102,5 +104,16 @@ function Objetivos(){
       </Card>;})}</div>
     :<Empty icon={<Target className="h-5 w-5"/>} title="Sin objetivos" text="Crea un fondo de emergencia, una meta con fecha o un aporte mensual a inversión."/>}
     <FinancialGoals data={money.data}/>
+  </div>;
+}
+
+function KnabRow(){
+  const zzp=useZzp();const b=zzp.data?knabBalance(zzp.data):null;
+  if(!b)return <p className="px-4 pt-2 pb-4 text-xs text-muted-foreground sm:px-5">Importa el extracto de Knab en ZZP › Banco para ver aquí el dinero de Nodalys.</p>;
+  return <div className="border-t border-hairline">
+    <div className="flex items-center gap-3 px-4 py-3 sm:px-5"><Building2 className="h-4 w-4 shrink-0 text-gold"/>
+      <span className="min-w-0 flex-1"><span className="block text-sm">Nodalys · Knab</span><span className="text-[11px] text-muted-foreground">Saldo a {dayShort(b.date)} · no suma al total</span></span>
+      <span className="tabular text-sm font-semibold">{euro(b.amount)}</span></div>
+    <p className="px-4 pb-4 text-xs text-muted-foreground sm:px-5">Parte es BTW y reserva de impuestos: mira ZZP › Resumen para saber cuánto es libre.</p>
   </div>;
 }

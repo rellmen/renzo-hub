@@ -10,6 +10,7 @@ import {useMoney,usePayroll,useZzp} from "~/hooks/data";
 import {Card,Empty,Kpi,Loading,Notice,PageTitle,Badge} from "~/components/ui";
 import {Donut,Legend,LimitBar,PairBars,topSlices} from "~/components/charts";
 import {cn,dayLong,dayShort,daysUntil,euro,lastMonths,monthLong,monthShort,todayAms} from "~/lib/format";
+import {knabBalance} from "~/pages/ZzpBanco";
 import {quarterOf,vatQuarter,yearSummary,STATUS_LABEL,invoiceDisplayStatus} from "~/lib/zzp";
 
 const EXPENSE_IDS=new Set(CATEGORIES.filter((c:any)=>c.kind==="expense").map((c:any)=>c.id));
@@ -46,7 +47,7 @@ export function Inicio(){
     const y=yearSummary(today.slice(0,4),inv,exp,zzp.data.hours.map(r=>r.payload),filed,zzp.data.settings?.payload||{ib_reserve_pct:30},today);
     const q=vatQuarter(quarterOf(today),inv,exp,filed,today);
     const open=zzp.data.invoices.filter(r=>r.payload.status==="sent").map(r=>({...r.payload,shown:invoiceDisplayStatus(r.payload,today)}));
-    return {y,q,open,hasData:inv.length+exp.length>0};
+    return {y,q,open,hasData:inv.length+exp.length>0,knab:knabBalance(zzp.data)};
   },[zzp.data,today]);
 
   const greeting=(()=>{const h=Number(new Intl.DateTimeFormat("es-ES",{hour:"numeric",hour12:false,timeZone:"Europe/Amsterdam"}).format(new Date()));
@@ -157,6 +158,7 @@ export function Inicio(){
             <div className="flex justify-between"><dt className="text-muted-foreground">BTW {z.q.label} (hasta {dayShort(z.q.deadline)})</dt><dd className="tabular">{euro(z.q.payable)}</dd></div>
             <div className="flex justify-between"><dt className="text-muted-foreground">Reserva impuesto renta</dt><dd className="tabular">{euro(z.y.ibReserve)}</dd></div>
             <div className="flex justify-between"><dt className="text-muted-foreground">Pendiente de cobro</dt><dd className="tabular">{euro(z.y.outstanding)}</dd></div>
+            {z.knab&&<div className="flex justify-between"><dt className="text-muted-foreground">Saldo Knab</dt><dd className="tabular">{euro(z.knab.amount)}</dd></div>}
           </dl>
           {z.open.filter(o=>o.shown==="overdue").map(o=><p key={o.number} className="text-xs text-[color:var(--status-critical)]">{o.number} {STATUS_LABEL.overdue.toLowerCase()} desde {dayShort(o.due_date)}</p>)}
           <Link to="/zzp" className="text-xs text-gold underline">Abrir ZZP</Link>

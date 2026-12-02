@@ -8,7 +8,7 @@ import {saveSettings} from "~/lib/zzp-records";
 
 const FIELDS:[keyof Settings,string,string?][]=[
   ["business_name","Nombre comercial","Nodalys"],["owner_name","Titular"],["address","Dirección"],["postal_city","Código postal y ciudad"],
-  ["kvk","Número KVK"],["vat_id","Btw-id (NL…B..)"],["iban","IBAN de cobro"],["email","Correo de facturación"],["phone","Teléfono"],
+  ["kvk","Número KVK"],["vat_id","Btw-id (NL…B..)"],["iban","IBAN de cobro"],["email","Correo de facturación"],["phone","Teléfono"],["personal_iban","Tu IBAN personal (ING)","Para reconocer retiradas desde Knab"],
 ];
 
 export function Ajustes(){
