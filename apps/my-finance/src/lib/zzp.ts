@@ -73,6 +73,10 @@ export type Settings = {
   payment_days: number;
   ib_reserve_pct: number; // % del beneficio que se aparta para inkomstenbelasting
   started: string; // YYYY-MM-DD
+  personal_iban: string; // tu cuenta personal (ING): las transferencias de Knab a ella son retiradas, no gastos
+  knab_balance: number | null; // saldo puesto a mano si el extracto no lo trae
+  knab_balance_date: string;
+  notify?: { btw: boolean; payday: boolean; timer: boolean; invoices: boolean };
 };
 export const DEFAULT_SETTINGS: Settings = {
   business_name: "",
@@ -88,6 +92,9 @@ export const DEFAULT_SETTINGS: Settings = {
   payment_days: 14,
   ib_reserve_pct: 30,
   started: "",
+  personal_iban: "",
+  knab_balance: null,
+  knab_balance_date: "",
 };
 
 export const round2 = (n: number) => Math.round(Number(((Number(n) || 0) * 100).toFixed(6))) / 100;

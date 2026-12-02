@@ -1,7 +1,9 @@
-import {StrictMode,Suspense,lazy,useCallback,useState,type FormEvent,type ReactNode} from "react";
+import {StrictMode,Suspense,lazy,useCallback,useEffect,useState,type FormEvent,type ReactNode} from "react";
 import {createRoot} from "react-dom/client";
 import {BrowserRouter,Route,Routes,Navigate} from "react-router-dom";
-import {QueryClient,QueryClientProvider} from "@tanstack/react-query";
+import {QueryClient} from "@tanstack/react-query";
+import {PersistQueryClientProvider} from "@tanstack/react-query-persist-client";
+import {CACHE_MAX_AGE,ReadOnlyOffline,hasOfflineCopy,offlineUid,persister,shouldPersist,useOnline} from "~/lib/offline";
 import {AuthProvider,useAuth,loginErrorMessage} from "@/lib/auth/AuthProvider";
 import {backendEnvironmentForHost} from "@/lib/nocturne-environment.mjs";
 import {Shell,Wordmark} from "~/components/Shell";
@@ -13,8 +15,14 @@ const Zzp=lazy(()=>import("~/pages/Zzp").then(m=>({default:m.Zzp})));
 const Patrimonio=lazy(()=>import("~/pages/Patrimonio").then(m=>({default:m.Patrimonio})));
 const Ajustes=lazy(()=>import("~/pages/Ajustes").then(m=>({default:m.Ajustes})));
 import "./styles.css";
+import {registerWorker} from "~/lib/push";
 
-const queryClient=new QueryClient({defaultOptions:{queries:{retry:1,refetchOnWindowFocus:true}}});
+void registerWorker();
+
+// gcTime alto para que la copia guardada sobreviva entre aperturas. Las escrituras fallan al momento sin red
+// (networkMode "always") en lugar de quedarse en cola y aplicarse más tarde sin que lo veas.
+const queryClient=new QueryClient({defaultOptions:{queries:{retry:1,refetchOnWindowFocus:true,gcTime:CACHE_MAX_AGE},mutations:{networkMode:"always"}}});
+const RELEASE="1.2.0"; // cambia al publicar: invalida copias guardadas de versiones anteriores
 
 function environment():"production"|"staging"{
   const t=import.meta.env.VITE_NOCTURNE_RELEASE_TARGET;
@@ -28,9 +36,14 @@ function Gate({children}:{children:ReactNode}){
   const [busy,setBusy]=useState(false);const [error,setError]=useState("");
   const submit=async(e:FormEvent)=>{e.preventDefault();setBusy(true);setError("");
     try{await auth.signIn(email,password);}catch(err){setError(loginErrorMessage(err,environment()));}finally{setBusy(false);setPassword("");}};
+  const online=useOnline();
+  useEffect(()=>{if(auth.status==="signed-in"&&auth.user?.id)offlineUid.set(auth.user.id);},[auth.status,auth.user?.id]);
+  // Al volver la conexión, reintenta preparar la sesión si falló por falta de red.
+  useEffect(()=>{if(online&&auth.status==="error")auth.retry();},[online]);// eslint-disable-line react-hooks/exhaustive-deps
+  if(auth.status==="error"&&!online&&hasOfflineCopy())return <ReadOnlyOffline.Provider value={true}>{children}</ReadOnlyOffline.Provider>;
   if(auth.status==="loading")return <div role="status" className="grid min-h-dvh place-items-center text-muted-foreground">Preparando acceso seguro…</div>;
   if(auth.status==="error")return <main className="grid min-h-dvh place-items-center p-6"><div className="surface max-w-md space-y-4 p-8">
-    <h1 className="font-display text-3xl">No se pudo preparar el acceso</h1><p role="alert" className="text-sm">{auth.error}</p>
+    <h1 className="font-display text-3xl">{online?"No se pudo preparar el acceso":"Sin conexión"}</h1><p role="alert" className="text-sm">{online?auth.error:"Abre My Finance una vez con internet en este dispositivo y después podrás consultarla sin conexión."}</p>
     <button className="btn-gold" onClick={auth.retry}>Reintentar</button></div></main>;
   if(auth.status==="signed-in")return <>{children}</>;
   return <main className="grid min-h-dvh place-items-center p-5">
@@ -48,8 +61,13 @@ function Gate({children}:{children:ReactNode}){
 }
 
 function App(){
-  const onAccountChange=useCallback(()=>{queryClient.clear();},[]);
-  return <QueryClientProvider client={queryClient}>
+  // Cambio de cuenta o cierre de sesión: se borra la caché en memoria y la copia del dispositivo.
+  const onAccountChange=useCallback((id:string|null)=>{
+    if(id&&id===offlineUid.get())return;
+    queryClient.clear();offlineUid.clear();if(id)offlineUid.set(id);
+  },[]);
+  return <PersistQueryClientProvider client={queryClient} persistOptions={{persister,maxAge:CACHE_MAX_AGE,buster:RELEASE,
+    dehydrateOptions:{shouldDehydrateQuery:shouldPersist}}}>
     <AuthProvider onAccountChange={onAccountChange}>
       <Gate>
         <BrowserRouter>
@@ -69,7 +87,7 @@ function App(){
         </BrowserRouter>
       </Gate>
     </AuthProvider>
-  </QueryClientProvider>;
+  </PersistQueryClientProvider>;
 }
 
 createRoot(document.getElementById("root")!).render(<StrictMode><App/></StrictMode>);

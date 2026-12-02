@@ -7,12 +7,13 @@ import {CATEGORIES,CATEGORY} from "@/lib/legacy-money/gastos/categories.js";
 import {BankStatementImport} from "@/components/rise/BankStatementImport";
 import {WeeklyBudgetEditor} from "@/components/rise/WeeklyBudgetEditor";
 import {RecurringExpenses} from "@/components/rise/RecurringExpenses";
+import {ReceiptsPanel} from "@/components/rise/money/ReceiptsPanel";
 import {useGastos,useMoney,useSession} from "~/hooks/data";
 import {Badge,Card,Empty,Kpi,Loading,Notice,PageTitle,Tabs,useTab} from "~/components/ui";
 import {Bars,LimitBar} from "~/components/charts";
 import {cn,dayShort,euro,monthLong,todayAms} from "~/lib/format";
 
-const TAB_IDS=["categorias","fijos","presupuesto","reglas","importar"] as const;
+const TAB_IDS=["categorias","fijos","presupuesto","tickets","reglas","importar"] as const;
 const EXPENSE_IDS=new Set(CATEGORIES.filter((c:any)=>c.kind==="expense").map((c:any)=>c.id));
 const KIND_ORDER:Record<string,number>={expense:0,income:1,transfer:2};
 
@@ -38,7 +39,7 @@ export function Movimientos(){
     <PageTitle eyebrow="Movimientos" title="Tu dinero, mes a mes"
       subtitle="ING y Revolut categorizados. Toca un movimiento para cambiar su categoría."/>
     <Tabs label="Apartados de Movimientos" value={tab} onChange={setTab} tabs={[
-      {id:"categorias",label:"Categorías",badge:summary?.uncategorized||null},{id:"fijos",label:"Fijos"},{id:"presupuesto",label:"Presupuesto"},
+      {id:"categorias",label:"Categorías",badge:summary?.uncategorized||null},{id:"fijos",label:"Fijos"},{id:"presupuesto",label:"Presupuesto"},{id:"tickets",label:"Tickets"},
       {id:"reglas",label:"Reglas",badge:null},{id:"importar",label:"Importar"}]}/>
 
     {(tab==="categorias")&&<div className="flex items-center gap-2">
@@ -58,6 +59,7 @@ export function Movimientos(){
       <RecurringExpenses data={money.data}/>
     </div>:money.isLoading?<Loading/>:null)}
     {tab==="presupuesto"&&<Presupuesto/>}
+    {tab==="tickets"&&gastos.data&&<ReceiptsPanel items={gastos.data.items as any} month={month}/>}
     {tab==="reglas"&&gastos.data&&<Reglas rules={gastos.data.rules}/>}
     {tab==="importar"&&<div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
       <BankStatementImport/>
