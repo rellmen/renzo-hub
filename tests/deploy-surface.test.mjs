@@ -34,6 +34,8 @@ test("no se publica documentación, SQL, scripts, tests ni configuración intern
     // My Finance (apps/my-finance) es otro proyecto Vercel con su propia raíz: Vite compila src/ a dist/
     // y solo se sirve dist/ y api/; sus .ts/.mjs son entradas de compilación, no URLs públicas.
     if (f.startsWith("apps/my-finance/")) return false;
+    // Rise Academy (apps/academy): mismo caso que My Finance, proyecto Vercel propio que solo sirve dist/ y api/.
+    if (f.startsWith("apps/academy/")) return false;
     return /\.(md|sql|sh|mjs|ts)$/.test(f) ||
       /^(package(-lock)?\.json|tsconfig\.json|\.gitignore|\.vercelignore)$/.test(f);
   });
