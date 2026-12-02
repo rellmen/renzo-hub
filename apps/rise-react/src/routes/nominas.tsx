@@ -12,10 +12,11 @@ import {PayrollUpload} from "@/components/rise/PayrollUpload";
 import {PayrollReview} from "@/components/rise/PayrollReview";
 import {PayrollMonthly} from "@/components/rise/PayrollMonthly";
 import {payrollOutliers} from "@/lib/payroll-outliers.mjs";
+import {MovedToMyFinance} from "@/components/rise/MovedToMyFinance";
 
 export const Route=createFileRoute("/nominas")({
  head:()=>pageHead("Nóminas","Documentos salariales reales, validaciones y auditoría privada."),
- component:Payroll
+ component:()=><><MovedToMyFinance from="/nominas"/><Payroll/></>
 });
 /** Nóminas en tres pestañas (6-11-2026). Contratos y turnos importados viven ahora en Trabajo › Turnos. */
 const TABS=[{id:"lista",label:"Nóminas"},{id:"mes",label:"Mes a mes"},{id:"subir",label:"Subir"}] as const;
