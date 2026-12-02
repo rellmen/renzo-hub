@@ -31,6 +31,9 @@ test("no se publica documentación, SQL, scripts, tests ni configuración intern
     // Build inputs for apps/rise-react are compiled into the TanStack/Nitro output.
     // Their presence in the Git checkout does not mean Vercel serves /src/*.ts.
     if (reactBuildMode && (f.startsWith("apps/rise-react/") || /^package(-lock)?\.json$/.test(f))) return false;
+    // My Finance (apps/my-finance) es otro proyecto Vercel con su propia raíz: Vite compila src/ a dist/
+    // y solo se sirve dist/ y api/; sus .ts/.mjs son entradas de compilación, no URLs públicas.
+    if (f.startsWith("apps/my-finance/")) return false;
     return /\.(md|sql|sh|mjs|ts)$/.test(f) ||
       /^(package(-lock)?\.json|tsconfig\.json|\.gitignore|\.vercelignore)$/.test(f);
   });

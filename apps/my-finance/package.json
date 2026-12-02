@@ -1,0 +1,40 @@
+{
+  "name": "rise-my-finance",
+  "private": true,
+  "type": "module",
+  "description": "My Finance · app personal independiente de Rise (no forma parte de Nodalys)",
+  "scripts": {
+    "prebuild": "node prebuild/copy-assets.mjs",
+    "predev": "node prebuild/copy-assets.mjs",
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.117.2",
+    "@tanstack/query-sync-storage-persister": "^5.108.4",
+    "@tanstack/react-query": "^5.101.1",
+    "@tanstack/react-query-persist-client": "^5.108.4",
+    "clsx": "^2.1.1",
+    "jspdf": "^3.0.3",
+    "lucide-react": "^0.575.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "react-router-dom": "^7.9.4",
+    "recharts": "^2.15.4",
+    "tailwind-merge": "^3.5.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.2.1",
+    "@types/node": "^22.16.5",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "tailwindcss": "^4.2.1",
+    "tw-animate-css": "^1.3.4",
+    "typescript": "^5.8.3",
+    "vite": "^7.1.12",
+    "vitest": "^4.1.10"
+  }
+}

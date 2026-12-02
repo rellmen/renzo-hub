@@ -1,0 +1,41 @@
+name: My Finance — tests y build (sin publicar)
+
+on:
+  pull_request:
+    branches: [staging, production]
+    paths:
+      - "apps/my-finance/**"
+      - "apps/rise-react/src/lib/**"
+      - "apps/rise-react/src/components/rise/**"
+      - ".github/workflows/my-finance.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: apps/my-finance
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Instalar dependencias
+        run: npm install --legacy-peer-deps --no-audit --no-fund
+      - name: Tests (ZZP, temporizador y aislamiento de entornos)
+        run: npm test
+      - name: TypeScript y build
+        env:
+          VITE_SUPABASE_URL: https://ci-placeholder.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder_1234567890
+        run: npm run build
+# No despliega nada: Vercel construye las previews de rise-my-finance por su cuenta.
