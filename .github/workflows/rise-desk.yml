@@ -1,0 +1,55 @@
+name: Rise Desk — tests, migración en Postgres, build y QA visual simulada (sin publicar)
+
+on:
+  pull_request:
+    branches: [staging, production]
+    paths:
+      - "apps/rise-desk/**"
+      - "apps/rise-react/src/lib/**"
+      - "apps/rise-react/src/components/rise/**"
+      - "supabase/pending/20261205090000_rise_desk_agent_layer*"
+      - "tests/e2e/rise-desk-visual-mock.mjs"
+      - "tests/db/rise-desk/**"
+      - ".github/workflows/rise-desk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/rise-desk
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Migración y permisos en Postgres 16 (simulación de Supabase)
+        working-directory: .
+        run: tests/db/rise-desk/run.sh
+      - name: Instalar dependencias
+        run: npm install --legacy-peer-deps --no-audit --no-fund
+      - name: Tests (orden, filtros, fechas de Ámsterdam, enlaces seguros)
+        run: npm test
+      - name: TypeScript y build
+        env:
+          VITE_SUPABASE_URL: https://ci-placeholder.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder_1234567890
+        run: npm run build
+      - name: QA visual con sesión y datos SIMULADOS (iPhone 13 y escritorio)
+        run: |
+          (cd ../.. && npm ci --ignore-scripts && npx playwright install --with-deps chromium)
+          npx vite preview --host 127.0.0.1 --port 4190 --strictPort >/tmp/desk-preview.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for n in $(seq 1 30); do curl -fsS http://127.0.0.1:4190/ >/dev/null && break; sleep 1; done
+          DESK_QA_BASE_URL=http://127.0.0.1:4190 SHOTS=/tmp/desk-shots node ../../tests/e2e/rise-desk-visual-mock.mjs || { cat /tmp/desk-preview.log; exit 1; }
+# No despliega nada: Vercel construye las previews de rise-desk por su cuenta.

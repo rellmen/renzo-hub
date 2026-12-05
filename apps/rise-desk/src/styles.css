@@ -1,0 +1,50 @@
+/* Rise Desk usa el sistema de diseño Nocturne de Rise (mismos tokens, tipografías y utilidades).
+   Color de la app: dorado de Rise. Se reutiliza el token --learn para que los componentes compartidos
+   (Card, Tabs, Badge…) tomen el acento de esta app. */
+@import "../../rise-react/src/styles.css";
+@source "./";
+
+:root {
+  --learn: oklch(0.76 0.1 75);
+  --status-good: #0aac23;
+  --status-warning: #fbb315;
+  --status-critical: #dc3c3d;
+  --actor-renzo: oklch(0.8 0.1 75);
+  --actor-claude: oklch(0.72 0.14 45);
+  --actor-chatgpt: oklch(0.74 0.12 165);
+  --gradient-learn: linear-gradient(135deg, oklch(0.84 0.08 80), oklch(0.66 0.1 60));
+}
+html, body { min-height: 100%; }
+body { padding-bottom: env(safe-area-inset-bottom); }
+.tabular { font-variant-numeric: tabular-nums; }
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+@utility btn-learn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+  min-height: 44px; padding: 0 1.25rem; border-radius: 999px;
+  font-size: 0.875rem; font-weight: 700; letter-spacing: 0.02em;
+  color: oklch(0.18 0.02 330); background: var(--gradient-learn);
+  box-shadow: 0 10px 30px -12px oklch(0.7 0.1 70 / 70%);
+  transition: transform 0.2s ease, filter 0.2s ease;
+  &:hover { filter: brightness(1.06); }
+  &:active { transform: scale(0.98); }
+  &:disabled { opacity: 0.5; pointer-events: none; }
+}
+@utility btn-ghost {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
+  min-height: 40px; padding: 0 0.9rem; border-radius: 999px; border: 1px solid var(--hairline);
+  font-size: 0.8125rem; font-weight: 600; color: var(--muted-foreground); background: oklch(1 0 0 / 3%);
+  &:hover { color: var(--foreground); background: oklch(1 0 0 / 6%); }
+  &:disabled { opacity: 0.5; pointer-events: none; }
+}
+@layer components {
+.field {
+  display: block; width: 100%; min-height: 44px; border-radius: 0.75rem;
+  border: 1px solid var(--input); background: var(--obsidian); padding: 0 0.85rem;
+  color: var(--foreground); font-size: 1rem;
+}
+textarea.field { padding: 0.6rem 0.85rem; min-height: 96px; }
+.field:focus { outline: 2px solid var(--learn); outline-offset: 1px; }
+.label { display: block; font-size: 0.75rem; color: var(--muted-foreground); margin-bottom: 0.3rem; }
+}
