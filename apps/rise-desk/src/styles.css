@@ -1,0 +1,134 @@
+/* Rise Desk usa el sistema de diseño Nocturne de Rise (mismos tokens, tipografías y utilidades).
+   Color de la app: dorado de Rise. Se reutiliza el token --learn para que los componentes compartidos
+   (Card, Tabs, Badge…) tomen el acento de esta app. */
+@import "../../rise-react/src/styles.css";
+@source "./";
+
+:root {
+  --learn: oklch(0.76 0.1 75);
+  --status-good: #0aac23;
+  --status-warning: #fbb315;
+  --status-critical: #dc3c3d;
+  --actor-renzo: oklch(0.8 0.1 75);
+  --actor-claude: oklch(0.72 0.14 45);
+  --actor-chatgpt: oklch(0.74 0.12 165);
+  --gradient-learn: linear-gradient(135deg, oklch(0.84 0.08 80), oklch(0.66 0.1 60));
+}
+html, body { min-height: 100%; }
+body { padding-bottom: env(safe-area-inset-bottom); }
+.tabular { font-variant-numeric: tabular-nums; }
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+@utility btn-learn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+  min-height: 44px; padding: 0 1.25rem; border-radius: 999px;
+  font-size: 0.875rem; font-weight: 700; letter-spacing: 0.02em;
+  color: oklch(0.18 0.02 330); background: var(--gradient-learn);
+  box-shadow: 0 10px 30px -12px oklch(0.7 0.1 70 / 70%);
+  transition: transform 0.2s ease, filter 0.2s ease;
+  &:hover { filter: brightness(1.06); }
+  &:active { transform: scale(0.98); }
+  &:disabled { opacity: 0.5; pointer-events: none; }
+}
+@utility btn-ghost {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
+  min-height: 40px; padding: 0 0.9rem; border-radius: 999px; border: 1px solid var(--hairline);
+  font-size: 0.8125rem; font-weight: 600; color: var(--muted-foreground); background: oklch(1 0 0 / 3%);
+  &:hover { color: var(--foreground); background: oklch(1 0 0 / 6%); }
+  &:disabled { opacity: 0.5; pointer-events: none; }
+}
+@layer components {
+.field {
+  display: block; width: 100%; min-height: 44px; border-radius: 0.75rem;
+  border: 1px solid var(--input); background: var(--obsidian); padding: 0 0.85rem;
+  color: var(--foreground); font-size: 1rem;
+}
+textarea.field { padding: 0.6rem 0.85rem; min-height: 96px; }
+.field:focus { outline: 2px solid var(--learn); outline-offset: 1px; }
+.label { display: block; font-size: 0.75rem; color: var(--muted-foreground); margin-bottom: 0.3rem; }
+}
+
+/* Informes en Markdown */
+.md { font-size: 0.95rem; line-height: 1.7; color: color-mix(in oklab, var(--foreground) 92%, transparent); overflow-wrap: anywhere; }
+.md > * + * { margin-top: 0.85em; }
+.md h1, .md h2, .md h3 { font-family: var(--font-display, inherit); color: var(--foreground); line-height: 1.25; margin-top: 1.4em; }
+.md h1 { font-size: 1.6rem; } .md h2 { font-size: 1.3rem; } .md h3 { font-size: 1.08rem; font-weight: 600; }
+.md ul, .md ol { padding-left: 1.3em; } .md ul { list-style: disc; } .md ol { list-style: decimal; }
+.md li + li { margin-top: 0.3em; }
+.md a { color: var(--learn); text-decoration: underline; text-underline-offset: 2px; }
+.md strong { color: var(--foreground); }
+.md blockquote { border-left: 3px solid color-mix(in oklab, var(--learn) 60%, transparent); padding-left: 0.9em; color: var(--muted-foreground); }
+.md code { font-size: 0.85em; background: oklch(1 0 0 / 6%); padding: 0.1em 0.35em; border-radius: 0.35em; }
+.md pre { overflow-x: auto; background: var(--obsidian); padding: 0.8em; border-radius: 0.6em; }
+.md hr { border-color: var(--hairline); }
+.md-table { overflow-x: auto; border: 1px solid var(--hairline); border-radius: 0.75rem; }
+.md-table table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.md-table th, .md-table td { padding: 0.5em 0.75em; text-align: left; border-bottom: 1px solid var(--hairline); white-space: nowrap; }
+.md-table th { background: oklch(1 0 0 / 4%); color: var(--foreground); font-weight: 600; }
+.md-table tr:last-child td { border-bottom: 0; }
+
+/* ---------------------------------------------------------------------------------------------
+   Tema claro (papel). Mismos tokens que Nocturne, invertidos; el dorado se oscurece para el contraste.
+   --------------------------------------------------------------------------------------------- */
+html[data-theme="light"] {
+  color-scheme: light;
+  --ink: oklch(0.982 0.006 85);
+  --obsidian: oklch(0.965 0.008 85);
+  --raised: oklch(0.945 0.01 85);
+  --platinum: oklch(0.24 0.018 300);
+  --hairline: oklch(0.3 0.02 300 / 12%);
+  --muted: oklch(0.93 0.01 85);
+  --muted-foreground: oklch(0.47 0.02 300);
+  --input: oklch(0.3 0.02 300 / 20%);
+  --sidebar: oklch(0.968 0.008 85);
+  --accent: oklch(0.92 0.02 80);
+  --learn: oklch(0.56 0.11 68);
+  --gold: oklch(0.56 0.1 68);
+  --status-good: #0a8a1f;
+  --status-warning: #a86a00;
+  --status-critical: #c22f30;
+  --gradient-surface: linear-gradient(180deg, oklch(0.995 0.003 85), oklch(0.975 0.006 85));
+  --shadow-elegant: 0 18px 40px -28px oklch(0.3 0.03 300 / 35%);
+  --shadow-gold: none;
+}
+html[data-theme="light"] body { background-image: none; }
+
+/* ---------------------------------------------------------------------------------------------
+   Periódico «Hoy» y lector
+   --------------------------------------------------------------------------------------------- */
+:root { --font-read: "Newsreader", "Iowan Old Style", "New York", Georgia, serif; }
+.font-read { font-family: var(--font-read); }
+.masthead-title { font-family: var(--font-display); font-weight: 500; letter-spacing: 0.08em; line-height: 0.9; }
+.rule-double { border-top: 1px solid var(--foreground); box-shadow: 0 3px 0 -2px var(--background), 0 4px 0 -2px color-mix(in oklab, var(--foreground) 55%, transparent); }
+.kicker { font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--learn); }
+.headline { font-family: var(--font-display); font-weight: 600; line-height: 1.08; color: var(--foreground); text-wrap: balance; }
+.dek { font-family: var(--font-read); color: color-mix(in oklab, var(--foreground) 78%, transparent); line-height: 1.5; text-wrap: pretty; }
+.section-head { display: flex; align-items: baseline; gap: 0.75rem; border-top: 1px solid color-mix(in oklab, var(--foreground) 70%, transparent); padding-top: 0.6rem; }
+.edition-columns { column-gap: 3rem; }
+@media (min-width: 1024px) { .edition-columns { columns: 2; } }
+.edition-columns > * { break-inside: avoid; }
+.story-link { text-decoration: none; background-image: linear-gradient(currentColor, currentColor); background-size: 0 1px; background-position: 0 100%; background-repeat: no-repeat; transition: background-size 0.3s ease; }
+.story-link:hover { background-size: 100% 1px; }
+@media (prefers-reduced-motion: no-preference) {
+  .fade-in { animation: fade-in 0.45s ease both; }
+  @keyframes fade-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+}
+
+/* Artículo: tipografía de lectura */
+.article.md { font-family: var(--font-read); font-size: 1.125rem; line-height: 1.7; }
+.article.md h1, .article.md h2, .article.md h3 { font-family: var(--font-display); font-weight: 600; }
+.article.md h2 { font-size: 1.55rem; margin-top: 1.6em; }
+.article.md h3 { font-size: 1.2rem; }
+.article.md blockquote { font-style: italic; border-left-width: 2px; }
+.article.md hr { margin: 2em auto; width: 30%; border-color: color-mix(in oklab, var(--foreground) 25%, transparent); }
+.article.md .md-table { font-family: var(--font-sans); }
+/* Tablas legibles en el móvil: el texto se parte y la tabla se desplaza si aun así no cabe. */
+.md-table th, .md-table td { white-space: normal; min-width: 7.5rem; vertical-align: top; }
+.md-table td:first-child, .md-table th:first-child { min-width: 9rem; }
+.md-table { -webkit-overflow-scrolling: touch; }
+.md-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 0.6rem; font-family: var(--font-sans); }
+.md-kpi { border: 1px solid var(--hairline); border-radius: 0.75rem; padding: 0.7rem 0.8rem; background: color-mix(in oklab, var(--foreground) 3%, transparent); }
+.md-copy { font-family: var(--font-sans); border: 1px solid var(--hairline); border-radius: 0.9rem; overflow: hidden; }
+.md-copy pre { margin: 0; white-space: pre-wrap; background: transparent; font-family: var(--font-sans); font-size: 0.95rem; line-height: 1.6; }
+html[data-theme="light"] .md code { background: oklch(0.3 0.02 300 / 7%); }

@@ -12,7 +12,9 @@ const PRODUCTION_HOSTS=new Set([
   // My Finance (app independiente, mismo backend de producción)
   "rise-my-finance.vercel.app","rise-my-finance-renzojesus99-1996.vercel.app",
   // Rise Academy (app independiente de estudio, mismo backend de producción)
-  "rise-academy.vercel.app","rise-academy-renzojesus99-1996.vercel.app"
+  "rise-academy.vercel.app","rise-academy-renzojesus99-1996.vercel.app",
+  // Rise Desk (tareas y feed compartidos con Claude y ChatGPT, mismo backend de producción)
+  "rise-desk-pi.vercel.app","rise-desk-renzojesus99-1996.vercel.app"
 ]);
 const STAGING_HOSTS=new Set([
   "rise-hub-nocturne-qa.vercel.app",
@@ -28,6 +30,8 @@ export function backendEnvironmentForHost(hostname){
  if(/^rise-my-finance-[a-z0-9-]+\.vercel\.app$/.test(host))return "staging";
  // Previews de Rise Academy: igual, siempre staging.
  if(/^rise-academy-[a-z0-9-]+\.vercel\.app$/.test(host))return "staging";
+ // Previews de Rise Desk: igual, siempre staging.
+ if(/^rise-desk-[a-z0-9-]+\.vercel\.app$/.test(host))return "staging";
  return null;
 }
 export function verifyNocturneBackendIsolation(config,{hostname="",releaseTarget=""}={}){
