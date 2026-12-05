@@ -9,6 +9,8 @@ import {Loading} from "~/components/ui";
 const Hoy=lazy(()=>import("~/pages/Hoy").then(m=>({default:m.Hoy})));
 const Tareas=lazy(()=>import("~/pages/Tareas").then(m=>({default:m.Tareas})));
 const Feed=lazy(()=>import("~/pages/Feed").then(m=>({default:m.Feed})));
+const Item=lazy(()=>import("~/pages/Item").then(m=>({default:m.Item})));
+const Archivo=lazy(()=>import("~/pages/Archivo").then(m=>({default:m.Archivo})));
 const Actividad=lazy(()=>import("~/pages/Actividad").then(m=>({default:m.Actividad})));
 const Ajustes=lazy(()=>import("~/pages/Ajustes").then(m=>({default:m.Ajustes})));
 import "./styles.css";
@@ -58,6 +60,8 @@ function App(){
               <Route index element={<Hoy/>}/>
               <Route path="tareas" element={<Tareas/>}/>
               <Route path="feed" element={<Feed/>}/>
+              <Route path="feed/:id" element={<Item/>}/>
+              <Route path="archivo" element={<Archivo/>}/>
               <Route path="actividad" element={<Actividad/>}/>
               <Route path="ajustes" element={<Ajustes/>}/>
               <Route path="*" element={<Navigate to="/" replace/>}/>

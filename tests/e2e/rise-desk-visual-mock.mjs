@@ -32,7 +32,15 @@ const DATA={
   hub_feed_items:[
     {id:'f1',kind:'news',title:'ASML presenta resultados y amplía el campus de Veldhoven',summary:'Más contratación en logística y almacén durante 2027.',url:'https://example.org/asml',source_name:'Ejemplo News',topic:'Semiconductores',tags:['asml','eindhoven'],relevance:92,feed_date:day(0),created_by:'chatgpt',read_at:null,saved_at:null,archived_at:null,created_at:ago(3),version:1},
     {id:'f2',kind:'job',title:'Inventory Control Analyst · Eindhoven (32 a 40 h)',summary:'SAP, Excel y Power BI. Inglés.',url:'https://example.org/job',source_name:'Ejemplo Jobs',topic:'Empleo',tags:['sap','powerbi'],relevance:85,feed_date:day(0),created_by:'chatgpt',read_at:null,saved_at:ago(1),archived_at:null,created_at:ago(3),version:1},
+    {id:'f4',kind:'report',title:'Informe semanal de empleo · Eindhoven',summary:'12 vacantes revisadas, 3 encajan.',url:null,source_name:null,topic:'empleo',tags:['empleo','Eindhoven'],relevance:88,feed_date:day(0),created_by:'chatgpt',read_at:null,saved_at:null,archived_at:null,created_at:ago(2),version:1,run_key:'employment-'+day(0),
+      body_md:'## Resumen\n\nTres vacantes encajan con tu perfil de **inventory control**.\n\n| Empresa | Puesto | Distancia | Salario |\n|---|---|---|---|\n| Ejemplo BV | Inventory Analyst | 12 km | 3.200 a 3.700 € |\n| Demo Logistics | Stock Controller | 25 km | sin dato |\n\n### Próximos pasos\n\n1. Revisar requisitos de idioma.\n2. Preparar carta.\n\nFuentes: [Vacante 1](https://example.org/v1) y https://example.org/v2'},
+    {id:'f5',kind:'report',title:'Radar de negocios e IA',summary:'Agentes en logística.',url:'https://example.org/ia',source_name:'Ejemplo IA',topic:'Negocio',tags:['ia'],relevance:60,feed_date:day(-2),created_by:'chatgpt',read_at:ago(30),saved_at:null,archived_at:ago(10),created_at:ago(50),version:1,body_md:null},
     {id:'f3',kind:'zzp',title:'Opdracht: voorraadtelling weekend, regio Weert',summary:null,url:null,source_name:null,topic:'ZZP',tags:[],relevance:70,feed_date:day(-1),created_by:'chatgpt',read_at:ago(20),saved_at:null,archived_at:null,created_at:ago(26),version:1},
+  ],
+  hub_agent_runs:[
+    {id:'r1',actor:'chatgpt',operation:'feed_publish',run_key:'employment-'+day(0),result:{new:2,status:'published'},created_at:ago(3)},
+    {id:'r2',actor:'chatgpt',operation:'feed_publish',run_key:'news-'+day(0),result:{new:1,status:'published'},created_at:ago(4)},
+    {id:'r3',actor:'chatgpt',operation:'feed_publish',run_key:'business-2026-w45',result:{new:0,status:'published'},created_at:ago(24*30)},
   ],
   hub_activity_log:[
     {id:5,actor:'chatgpt',operation:'publish_run',table_name:'hub_agent_runs',record_id:'r1',changes:{new:2},request_ref:'news-'+day(0),occurred_at:ago(3)},
@@ -60,7 +68,10 @@ try{
         const t=url.pathname.split('/').pop();
         if(req.method()!=='GET'){writes.push({t,method:req.method(),query:url.search,body:req.postData()||''});
           return json(req.method()==='PATCH'&&url.searchParams.get('version')?[{id:'x'}]:[],req.method()==='POST'?201:200);}
-        return json(DATA[t]||[]);
+        let rows=DATA[t]||[];const idf=url.searchParams.get('id');
+        if(idf)rows=rows.filter(r=>'eq.'+r.id===idf);
+        const single=(req.headers().accept||'').includes('vnd.pgrst.object');
+        return json(single?(rows[0]||null):rows);
       }
       return json({});
     });
@@ -73,7 +84,7 @@ try{
       await page.getByText(wait).first().waitFor({timeout:20000});
       await page.waitForTimeout(600);
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`${label} ${path}: scroll horizontal`);
-      const over=await page.evaluate(()=>[...document.querySelectorAll('main *')].filter(e=>!e.closest('.overflow-x-auto,[role=tablist]'))
+      const over=await page.evaluate(()=>[...document.querySelectorAll('main *')].filter(e=>!e.closest('.overflow-x-auto,.md-table,[role=tablist]'))
         .filter(e=>e.getBoundingClientRect().right>innerWidth+1).map(e=>e.tagName+'.'+String(e.className).slice(0,40)).slice(0,3));
       assert.deepEqual(over,[],`${label} ${path}: elementos fuera de pantalla`);
       await page.screenshot({path:`${shots}/${label}-${name}.png`,fullPage:true});
@@ -90,6 +101,19 @@ try{
     await snap('/tareas?t=archivadas','tareas-archivadas','Tarea antigua archivada');
     await snap('/feed','feed','ASML presenta');
     await snap('/actividad','actividad','publicó en el feed');
+    await snap('/actividad?t=automatizaciones','automatizaciones','Radar de empleo');
+    assert.ok(await page.getByText('Con retraso').first().isVisible(),`${label}: marca la automatización con retraso`);
+    await snap('/feed?t=radar','feed-radar','Informe semanal de empleo');
+    await snap('/feed?t=informes','feed-informes','Leer informe completo');
+    await snap('/feed/f4','informe','Próximos pasos');
+    assert.equal(await page.locator('.md table').count(),1,`${label}: tabla Markdown`);
+    assert.ok(await page.getByText('example.org').first().isVisible(),`${label}: fuentes`);
+    await page.getByRole('button',{name:'Convertir en tarea'}).click();
+    await page.getByText('Tarea creada').waitFor();
+    await snap('/archivo','archivo','resultado');
+    await page.getByRole('radio',{name:'Archivados'}).click();
+    await page.getByText('Radar de negocios e IA').waitFor();
+    await page.screenshot({path:`${shots}/${label}-archivo-archivados.png`,fullPage:true});
     await snap('/ajustes','ajustes','Cómo escriben Claude y ChatGPT');
     // Crear y editar
     await page.goto(origin+'/tareas',{waitUntil:'domcontentloaded'});
@@ -112,9 +136,11 @@ try{
 }finally{await browser.close();}
 // Escrituras: altas con dueño, ediciones con versión, feed solo columnas de estado. Nunca DELETE.
 assert.ok(writes.length>=6,'se registran escrituras');
+assert.ok(writes.some(w=>w.t==='hub_tasks'&&w.method==='POST'&&w.body.includes('feed:f4')),'convertir en tarea escribe una tarea');
 for(const w of writes){
   assert.notEqual(w.method,'DELETE','la app nunca borra');
-  if(w.t==='hub_tasks'&&w.method==='POST'){const b=JSON.parse(w.body);assert.equal(b.owner_id,uid);assert.equal(b.assignee,'chatgpt');assert.ok(!('created_by' in b),'no envía autor');}
+  if(w.t==='hub_tasks'&&w.method==='POST'){const b=JSON.parse(w.body);assert.equal(b.owner_id,uid);assert.ok(['chatgpt','renzo'].includes(b.assignee));assert.ok(!('created_by' in b),'no envía autor');
+    if(b.dedupe_key)assert.equal(b.dedupe_key,'feed:f4','tarea desde el feed sin duplicar');}
   if(w.t==='hub_tasks'&&w.method==='PATCH'){assert.match(w.query,/version=eq\.1/,'edición con control de versión');assert.ok(!/created_by|owner_id/.test(w.body));}
   if(w.t==='hub_feed_items'){assert.equal(w.method,'PATCH');assert.deepEqual(Object.keys(JSON.parse(w.body)).filter(k=>!['read_at','saved_at','archived_at'].includes(k)),[]);}
 }

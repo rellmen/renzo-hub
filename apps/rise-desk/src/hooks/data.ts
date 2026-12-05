@@ -3,7 +3,7 @@
 import {useEffect,useState} from "react";
 import {useIsFetching,useMutation,useQuery,useQueryClient} from "@tanstack/react-query";
 import {useAuth} from "@/lib/auth/AuthProvider";
-import type {Activity,Assignee,FeedItem,Task,TaskStatus} from "~/lib/desk";
+import {taskFromItem,type Activity,type Assignee,type FeedItem,type Run,type Task,type TaskStatus} from "~/lib/desk";
 
 export function useSession(){
   const auth=useAuth();
@@ -122,4 +122,57 @@ export function useFeedMutations(){
     },
     onSettled:()=>{qc.invalidateQueries({queryKey:["desk"]});},
   });
+}
+
+/** Un elemento del feed con el informe completo (también archivados). */
+export function useFeedItem(id:string|undefined){
+  const {client,uid}=useSession();
+  return useQuery({queryKey:["desk","feed-item",uid,id],enabled:!!client&&!!uid&&!!id,staleTime:30000,
+    queryFn:async()=>{
+      const {data,error}=await client!.from("hub_feed_items").select(FEED_COLS).eq("id",id!).maybeSingle();
+      check(error);return (data??null) as FeedItem|null;
+    }});
+}
+
+export type ArchiveQuery={q:string;from:string;to:string;state:"todos"|"no_leidos"|"guardados"|"archivados"};
+/** Archivo histórico: búsqueda en servidor (título, resumen, informe, tema) y filtros de fecha y estado. */
+export function useArchive(f:ArchiveQuery){
+  const {client,uid}=useSession();
+  return useQuery({queryKey:["desk","archive",uid,f],enabled:!!client&&!!uid,staleTime:15000,placeholderData:prev=>prev,
+    queryFn:async()=>{
+      let q=client!.from("hub_feed_items").select(FEED_COLS).order("feed_date",{ascending:false}).order("created_at",{ascending:false}).limit(1000);
+      const term=f.q.trim().replace(/[%,()*]/g," ").replace(/\s+/g," ").slice(0,80);
+      if(term)q=q.or(["title","summary","body_md","topic","source_name"].map(c=>`${c}.ilike.%${term}%`).join(","));
+      if(f.from)q=q.gte("feed_date",f.from);
+      if(f.to)q=q.lte("feed_date",f.to);
+      if(f.state==="no_leidos")q=q.is("read_at",null).is("archived_at",null);
+      if(f.state==="guardados")q=q.not("saved_at","is",null);
+      if(f.state==="archivados")q=q.not("archived_at","is",null);
+      const {data,error}=await q;check(error);return (data??[]) as FeedItem[];
+    }});
+}
+
+/** Ejecuciones de automatizaciones (hub_agent_runs, solo lectura). */
+export function useRuns(){
+  const {client,uid}=useSession();
+  return useQuery({queryKey:["desk","runs",uid],enabled:!!client&&!!uid,staleTime:5000,refetchInterval:POLL_MS,
+    retry:(n,e)=>!(e instanceof DeskBackendMissing)&&n<2,
+    queryFn:async()=>{
+      const {data,error}=await client!.from("hub_agent_runs").select("id,actor,operation,run_key,result,created_at").order("created_at",{ascending:false}).limit(300);
+      check(error);return (data??[]) as Run[];
+    }});
+}
+
+export class AlreadyTask extends Error{constructor(){super("Ya hay una tarea creada desde este elemento.");}}
+/** Convierte un elemento del feed en tarea de Renzo (no duplica: dedupe_key feed:<id>). */
+export function useItemToTask(){
+  const {client,uid}=useSession();
+  const qc=useQueryClient();
+  return useMutation({onSuccess:()=>qc.invalidateQueries({queryKey:["desk"]}),
+    mutationFn:async(i:FeedItem)=>{
+      const t=taskFromItem(i);
+      const {error}=await client!.from("hub_tasks").insert({owner_id:uid,title:t.title,details:t.details,assignee:"renzo",priority:3,project:t.project,dedupe_key:t.dedupe_key});
+      if(error?.code==="23505")throw new AlreadyTask();
+      check(error);
+    }});
 }

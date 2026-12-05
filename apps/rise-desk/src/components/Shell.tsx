@@ -1,13 +1,15 @@
 import {NavLink,Outlet,useLocation} from "react-router-dom";
 import {useEffect,useState} from "react";
-import {Activity,Inbox,ListChecks,Newspaper,RefreshCw,Settings} from "lucide-react";
+import {Activity,Archive,Inbox,ListChecks,Newspaper,RefreshCw,Settings} from "lucide-react";
 import {cn} from "~/lib/desk";
-import {useLiveSync,useRefresh,useSession,type LiveStatus} from "~/hooks/data";
+import {useFeed,useLiveSync,useRefresh,useSession,type LiveStatus} from "~/hooks/data";
+import {isUnread} from "~/lib/desk";
 
 export const NAV=[
   {to:"/",label:"Hoy",icon:Inbox},
   {to:"/tareas",label:"Tareas",icon:ListChecks},
   {to:"/feed",label:"Feed",icon:Newspaper},
+  {to:"/archivo",label:"Archivo",icon:Archive},
   {to:"/actividad",label:"Actividad",icon:Activity},
 ] as const;
 
@@ -42,9 +44,17 @@ export function RefreshButton({live,compact}:{live:LiveStatus;compact?:boolean})
   </div>;
 }
 
+/** Indicador de contenido nuevo: número de elementos del feed sin leer. */
+function NewBadge({n,className}:{n:number;className?:string}){
+  if(!n)return null;
+  return <span className={cn("rounded-full bg-learn px-1.5 text-[10px] font-bold leading-4 text-[color:var(--ink)] tabular",className)} aria-label={`${n} sin leer`}>{n>99?"99+":n}</span>;
+}
+
 export function Shell(){
   const {user}=useSession();
   const live=useLiveSync();
+  const feed=useFeed();
+  const unread=(feed.data??[]).filter(isUnread).length;
   const loc=useLocation();
   useEffect(()=>{window.scrollTo({top:0});},[loc.pathname]);
   return <div className="min-h-dvh lg:grid lg:grid-cols-[248px_1fr]">
@@ -54,7 +64,7 @@ export function Shell(){
       <nav aria-label="Secciones" className="mt-6 space-y-1">
         {NAV.map(n=><NavLink key={n.to} to={n.to} end={n.to==="/"} className={({isActive})=>cn("flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors",
           isActive?"bg-learn/15 text-foreground ring-1 ring-learn/40":"text-muted-foreground hover:bg-white/[0.04] hover:text-foreground")}>
-          <n.icon className="h-[18px] w-[18px]"/>{n.label}
+          <n.icon className="h-[18px] w-[18px]"/>{n.label}{n.to==="/feed"&&<NewBadge n={unread} className="ml-auto"/>}
         </NavLink>)}
       </nav>
       <div className="mt-auto space-y-1">
@@ -76,10 +86,10 @@ export function Shell(){
         <Outlet/>
       </main>
       <nav aria-label="Secciones" className="fixed inset-x-0 bottom-0 z-40 border-t border-hairline bg-[color:var(--ink)]/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
-        <ul className="mx-auto grid max-w-lg grid-cols-4">
+        <ul className="mx-auto grid max-w-lg grid-cols-5">
           {NAV.map(n=><li key={n.to}><NavLink to={n.to} end={n.to==="/"} className={({isActive})=>cn("flex min-h-[58px] flex-col items-center justify-center gap-1 text-[10.5px] font-semibold",
             isActive?"text-foreground":"text-muted-foreground")}>
-            {({isActive})=><><span className={cn("grid h-7 w-12 place-items-center rounded-full transition-colors",isActive&&"bg-learn/25 text-learn")}><n.icon className="h-[19px] w-[19px]"/></span>{n.label}</>}
+            {({isActive})=><><span className={cn("relative grid h-7 w-12 place-items-center rounded-full transition-colors",isActive&&"bg-learn/25 text-learn")}><n.icon className="h-[19px] w-[19px]"/>{n.to==="/feed"&&<NewBadge n={unread} className="absolute -top-1 right-0.5"/>}</span>{n.label}</>}
           </NavLink></li>)}
         </ul>
       </nav>

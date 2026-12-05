@@ -81,3 +81,31 @@ describe("actividad",()=>{
     expect(describeActivity(p,new Map())).toBe("publicó en el feed: 3 nuevos");
   });
 });
+
+import {automationStatus,isReport,sectionOf,sourcesOf,taskFromItem} from "./desk";
+describe("secciones",()=>{
+  it("clasifica por kind, topic, tags y run_key",()=>{
+    expect(sectionOf({kind:"report",topic:"empleo",tags:[],run_key:"employment-2026-12-04"})).toBe("radar");
+    expect(sectionOf({kind:"job",topic:null,tags:[],run_key:null})).toBe("radar");
+    expect(sectionOf({kind:"report",topic:"Negocio",tags:[],run_key:"business-2026-12-06"})).toBe("negocio");
+    expect(sectionOf({kind:"news",topic:null,tags:["IA"],run_key:null})).toBe("negocio");
+    expect(sectionOf({kind:"report",topic:"Carrera",tags:[],run_key:"career-2026-w49"})).toBe("carrera");
+    expect(sectionOf({kind:"news",topic:"Logística NL",tags:["asml"],run_key:"news-2026-12-05"})).toBe("actualidad");
+  });
+  it("informe y fuentes",()=>{
+    expect(isReport({kind:"report",body_md:null})).toBe(true);
+    expect(sourcesOf({url:"https://a.org/x",body_md:"ver [b](https://b.org/y). y https://a.org/x"}).map(s=>s.host)).toEqual(["a.org","b.org"]);
+  });
+  it("tarea desde el feed sin duplicar",()=>{
+    const t=taskFromItem({id:"abc",title:"Vacante",url:"https://x.org",kind:"report",topic:"empleo",tags:[],run_key:null});
+    expect(t.dedupe_key).toBe("feed:abc");expect(t.project).toBe("Empleo");expect(t.details).toContain("https://x.org");
+  });
+  it("estado de automatizaciones",()=>{
+    const now=new Date("2026-12-05T12:00:00Z");
+    const s=automationStatus([
+      {id:"1",actor:"chatgpt",operation:"feed_publish",run_key:"employment-2026-12-04",result:{new:1},created_at:"2026-12-04T07:00:00Z"},
+      {id:"2",actor:"chatgpt",operation:"feed_publish",run_key:"employment-2026-12-05",result:{new:3},created_at:"2026-12-05T07:00:00Z"},
+      {id:"3",actor:"chatgpt",operation:"feed_publish",run_key:"career-2026-w45",result:{new:0},created_at:"2026-11-02T07:00:00Z"}],now);
+    expect(s.map(x=>[x.source,x.runs,x.late,x.newCount])).toEqual([["employment",2,false,3],["career",1,true,0]]);
+  });
+});

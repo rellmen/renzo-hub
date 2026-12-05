@@ -3,11 +3,11 @@ import {Link} from "react-router-dom";
 import {AlertTriangle,Bot,CheckCircle2,ListChecks,Plus,Sparkles} from "lucide-react";
 import {Card,Empty,Kpi,Loading,PageTitle} from "~/components/ui";
 import {ActorBadge,BackendState,FeedCard,TaskRow,TaskSheet} from "~/components/desk";
-import {useActivity,useFeed,useTasks} from "~/hooks/data";
-import {counts,describeActivity,filterFeed,filterTasks,sortTasks,timeAgo,todayAms,type Task} from "~/lib/desk";
+import {useActivity,useFeed,useRuns,useTasks} from "~/hooks/data";
+import {automationStatus,counts,describeActivity,filterFeed,filterTasks,isUnread,sortTasks,timeAgo,todayAms,type Task} from "~/lib/desk";
 
 export function Hoy(){
-  const tasks=useTasks();const feed=useFeed();const act=useActivity();
+  const tasks=useTasks();const feed=useFeed();const act=useActivity();const runs=useRuns();
   const [open,setOpen]=useState<Task|null|"new">(null);
   if(tasks.isLoading)return <Loading/>;
   if(tasks.error)return <><PageTitle eyebrow="Rise Desk" title="Hoy"/><BackendState error={tasks.error}/></>;
@@ -15,7 +15,11 @@ export function Hoy(){
   const mine=sortTasks(filterTasks(list,"mias")).slice(0,5);
   const ai=sortTasks([...filterTasks(list,"claude"),...filterTasks(list,"chatgpt")]).slice(0,5);
   const today=todayAms();
-  const fresh=filterFeed(feed.data??[],"todo").filter(i=>!i.read_at).slice(0,4);
+  const unreadAll=filterFeed(feed.data??[],"todo").filter(isUnread);
+  const fresh=unreadAll.slice(0,4);
+  const auto=automationStatus(runs.data??[]);
+  const late=auto.filter(a=>a.late);
+  const lastRun=auto[0]?.last.created_at;
   const titles=new Map(list.map(t=>[t.id,t.title] as [string,string]));
   return <>
     <PageTitle eyebrow={new Intl.DateTimeFormat("es-ES",{weekday:"long",day:"numeric",month:"long",timeZone:"Europe/Amsterdam"}).format(new Date())}
@@ -27,6 +31,12 @@ export function Hoy(){
       <Kpi label="Claude" value={c.claude} hint="abiertas" icon={<Sparkles className="h-4 w-4"/>}/>
       <Kpi label="ChatGPT" value={c.chatgpt} hint="abiertas" icon={<Bot className="h-4 w-4"/>}/>
     </div>
+    <Link to="/actividad?t=automatizaciones" className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-hairline bg-white/[0.02] px-3.5 py-2.5 text-sm hover:bg-white/[0.04]">
+      <span className="font-semibold text-foreground">Automatizaciones</span>
+      <span className="text-muted-foreground">{lastRun?`última publicación ${timeAgo(lastRun)}`:"sin publicaciones todavía"}</span>
+      {late.length>0?<span className="text-[color:var(--status-warning)]">· {late.length} con retraso</span>:auto.length>0?<span className="text-[color:var(--status-good)]">· todas al día</span>:null}
+      <span className="ml-auto text-learn">{unreadAll.length} nuevo{unreadAll.length===1?"":"s"} en el feed</span>
+    </Link>
     <div className="grid gap-4 lg:grid-cols-2">
       <Card title="Lo siguiente para ti" action={<Link to="/tareas" className="text-xs text-learn">Ver todas</Link>}>
         {mine.length?<ul className="space-y-2">{mine.map(t=><TaskRow key={t.id} task={t} onOpen={setOpen}/>)}</ul>

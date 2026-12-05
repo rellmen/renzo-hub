@@ -110,6 +110,20 @@ commit;
 Respuesta: `{"status":"published","new":n,"updated":n,"duplicates":n}` o `already_published` con el resultado original.
 Un elemento ya leído o archivado por Renzo no se modifica.
 
+**Secciones de la app (sin cambiar el contrato).** Rise Desk coloca cada elemento según `kind`, `topic`, `tags` y el prefijo del `run_key`:
+
+| Sección | Cómo se reconoce | Ejemplo |
+| --- | --- | --- |
+| Empleo, ZZP y freelance | `kind` job/zzp/freelance, o `topic`/tags/run_key con empleo, employment, zzp, freelance, vacante, opdracht | `kind: report`, `topic: empleo`, `run_key: employment-2026-12-05` |
+| Negocios e IA | negocio, business, ia, ai, startup, mercado | `topic: Negocio`, `run_key: business-2026-w49` |
+| Carrera | carrera, career, profesional, formación, certificación, cv, linkedin, salario | `topic: Carrera`, `run_key: career-2026-w49` |
+| Actualidad | todo lo demás (`kind: news`) | `topic: Logística NL`, `run_key: news-2026-12-05` |
+
+Informes completos: `kind: report` con `body_md` en Markdown (títulos, listas, tablas GFM, enlaces http(s)); la app lo muestra entero en
+`/feed/<id>` y lista las fuentes a partir de `url` y de los enlaces del texto. HTML crudo e imágenes no se muestran.
+Panel de automatizaciones: agrupa `hub_agent_runs` por actor y prefijo del `run_key` (`employment-…`, `news-…`, `business-…-wNN`); las
+diarias se marcan «Con retraso» a las 26 h y las semanales a los 8 días. Usa siempre el mismo prefijo por fuente.
+
 Los informes largos con oportunidades estructuradas (salario, tarifa, riesgo de falso autónomo…) van a **Rise Brief**
 (`brief_ingest.publish`, ver `rellmen/Rise-Brief` docs/INGESTION_CONTRACT.md). Rise Desk recibe el aviso corto y el enlace.
 

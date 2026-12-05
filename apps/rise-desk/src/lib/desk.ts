@@ -128,3 +128,60 @@ export function validateTask(input:{title:string;details?:string}):string|null{
   if((input.details??"").length>5000)return "Los detalles admiten como máximo 5000 caracteres.";
   return null;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Secciones del feed. Se deducen de kind + topic + tags, sin cambiar el contrato hub_agent:
+// ChatGPT publica p. ej. kind "report" con topic "empleo" (run employment-AAAA-MM-DD).
+// ---------------------------------------------------------------------------------------------
+export type Section="actualidad"|"radar"|"negocio"|"carrera";
+export const SECTION_LABEL:Record<Section,string>={actualidad:"Actualidad",radar:"Empleo, ZZP y freelance",negocio:"Negocios e IA",carrera:"Carrera"};
+export const SECTIONS:Section[]=["actualidad","radar","negocio","carrera"];
+const norm=(s:string|null|undefined)=>(s??"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
+export function sectionOf(i:Pick<FeedItem,"kind"|"topic"|"tags"|"run_key">):Section{
+  if(i.kind==="job"||i.kind==="zzp"||i.kind==="freelance")return "radar";
+  const hay=[i.topic,...(i.tags??[]),(i.run_key??"").split("-")[0]].map(norm).join(" ");
+  if(/\b(empleo|employment|trabajo|vacante|job|zzp|freelance|autonomo|opdracht)/.test(hay))return "radar";
+  if(/\b(negocio|business|ia|ai|inteligencia artificial|startup|emprend|mercado)/.test(hay))return "negocio";
+  if(/\b(carrera|career|profesional|formacion|certific|cv|linkedin|salario|skills?)/.test(hay))return "carrera";
+  return "actualidad";
+}
+export const isReport=(i:Pick<FeedItem,"kind"|"body_md">)=>i.kind==="report"||(i.body_md??"").length>600;
+export const isUnread=(i:Pick<FeedItem,"read_at"|"archived_at">)=>!i.read_at&&!i.archived_at;
+
+/** Enlaces http(s) que aparecen en el informe (fuentes), sin duplicados y en orden. */
+export function sourcesOf(i:Pick<FeedItem,"url"|"body_md">):{url:string;host:string}[]{
+  const seen=new Set<string>();const out:{url:string;host:string}[]=[];
+  const add=(u:string)=>{const s=safeUrl(u.replace(/[).,;]+$/,""));if(s&&!seen.has(s)){seen.add(s);out.push({url:s,host:hostOf(s)});}};
+  if(i.url)add(i.url);
+  for(const m of (i.body_md??"").matchAll(/https?:\/\/[^\s<>"'\])]+/g))add(m[0]);
+  return out;
+}
+
+/** Tarea a partir de un elemento del feed (dedupe_key feed:<id>: no se duplica). */
+export function taskFromItem(i:Pick<FeedItem,"id"|"title"|"url"|"kind"|"topic"|"tags"|"run_key">){
+  const sec=sectionOf(i);
+  const link=safeUrl(i.url);
+  return {title:`Revisar: ${i.title}`.slice(0,300),
+    details:[`Desde el feed de Rise Desk (${SECTION_LABEL[sec]}).`,link?`Enlace: ${link}`:null].filter(Boolean).join("\n"),
+    project:sec==="radar"?(i.topic?i.topic[0].toUpperCase()+i.topic.slice(1):"Empleo"):SECTION_LABEL[sec],
+    dedupe_key:`feed:${i.id}`};
+}
+
+/** Estado de una automatización a partir de su última ejecución (las diarias avisan tras 26 h). */
+export type Run={id:string;actor:string;operation:string;run_key:string;result:Record<string,unknown>;created_at:string};
+export function sourceOfRun(r:Pick<Run,"run_key">):string{
+  const k=r.run_key.replace(/-(\d{4})(-\d{2}-\d{2}|-w\d{1,2}).*$/i,"");
+  return k||r.run_key;
+}
+export function automationStatus(runs:Run[],now:Date=new Date()){
+  const by=new Map<string,Run[]>();
+  for(const r of runs){const k=`${r.actor}:${sourceOfRun(r)}`;by.set(k,[...(by.get(k)??[]),r]);}
+  return [...by.entries()].map(([key,list])=>{
+    const sorted=[...list].sort((a,b)=>b.created_at.localeCompare(a.created_at));
+    const last=sorted[0];const hours=(now.getTime()-new Date(last.created_at).getTime())/36e5;
+    const weekly=/-\d{4}-w\d{1,2}/i.test(last.run_key);
+    const late=hours>(weekly?8*24:26);
+    const newCount=Number((last.result as {new?:number}).new??0);
+    return {key,actor:last.actor,source:sourceOfRun(last),last,runs:sorted.length,hours,late,newCount};
+  }).sort((a,b)=>b.last.created_at.localeCompare(a.last.created_at));
+}
