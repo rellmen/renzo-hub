@@ -83,6 +83,8 @@ Respuestas: `updated`, `unchanged`, `version_conflict` (si se pasó `expected_ve
 
 ### 2.2 Feed (noticias, empleo, ZZP, informes)
 
+> **Desde el 05-12-2026 el feed es el periódico «Hoy».** Categorías (`topic` exacto), prefijos de `run_key`, formato de informes, relación informe/oportunidades, actualizaciones y ejemplos: **`docs/DAILY-EDITORIAL-PROTOCOL.md`**. Manda sobre la tabla de secciones de abajo, que queda como compatibilidad.
+
 ```sql
 begin; set local role hub_agent;
 select hub_agent.feed_publish('{

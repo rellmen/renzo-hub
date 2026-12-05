@@ -5,11 +5,14 @@ Decisión de Renzo (05-12-2026): opción A, app nueva como extensión de Rise, m
 
 | Pestaña | Qué responde |
 | --- | --- |
-| Hoy | Lo siguiente para ti, lo que llevan las IA, lo nuevo del feed y los últimos movimientos |
-| Tareas | Mías · Claude · ChatGPT · Hechas · Archivadas. Crear, editar, cambiar dueño/estado, archivar y restaurar |
-| Feed | Noticias, empleo y ZZP por día y relevancia. Guardar, marcar leído, archivar |
-| Actividad | Registro de solo lectura: quién cambió qué y cuándo, filtrable por autor |
-| Ajustes | Sesión y cómo escriben los agentes |
+| Hoy | Periódico del día: solo `feed_date` de hoy (Amsterdam), portada, secciones, oportunidades dentro de su informe, prioridades del día y publicaciones previstas. Cambia sola a medianoche |
+| Artículo (`/a/:id`) | Lector nativo del `body_md` (tablas, citas, indicadores, borradores copiables), fuentes, acciones → tareas. Sin Notion |
+| Tareas | Mías · Claude · ChatGPT · Hechas · Archivadas. Crear, editar, cambiar dueño/estado, archivar y restaurar; aviso de tareas de IA quietas 24 h |
+| Guardados | Todo lo guardado, de cualquier fecha, con filtros de categoría y fecha de guardado |
+| Archivo | Hemeroteca: calendario, meses y años, edición completa de cualquier día (`/edicion/:fecha`) y buscador |
+| Ajustes | Tema claro/oscuro, sesión, acceso a Actividad (registro y automatizaciones) |
+
+Formato de publicación para ChatGPT: `docs/DAILY-EDITORIAL-PROTOCOL.md`.
 
 ## Refresco
 
