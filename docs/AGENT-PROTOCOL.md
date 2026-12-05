@@ -160,6 +160,12 @@ quedar ninguna suya en `doing`. Si se para a medias: `waiting` (y el motivo en e
 - Al final de una conversación con tareas, la IA dice en el chat qué ha creado o cambiado (título + estado).
 - No crear tareas para ideas vagas ni duplicar las existentes: consultar antes `tasks_list`.
 
+## 3 bis. Otras apps
+
+- **My Finance:** revisiones semanales, estimaciones y previsiones con `finance_agent.publish` (rol `finance_agent`). Contrato: `docs/FINANCE-AGENT-CONTRACT.md`. Nunca con `hub_agent`.
+- **Rise Brief:** informes estructurados con `brief_ingest.publish` (rol `rise_ingest`), repo `rellmen/Rise-Brief`.
+- **Nodalys:** contrato propio fuera de este repositorio (regla de separación). No publicar nada de Nodalys en Rise Desk.
+
 ## 4. Registro de actividad
 
 `public.hub_activity_log` (solo lectura en la app, append-only en la base): autor (`renzo`, `claude`, `chatgpt`, `automation`),
