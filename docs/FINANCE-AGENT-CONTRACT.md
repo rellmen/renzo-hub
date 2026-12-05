@@ -7,7 +7,7 @@ nunca ingresos, gastos, nóminas ni transacciones reales confirmadas por Renzo.
 | --- | --- |
 | Proyecto Supabase | **Renzo Hub `mgncykyrhavpepfggmng`** (producción). Staging `zpueziugbezqxompwsol` está pausado |
 | Migración | `supabase/pending/20261205120000_finance_agent.sql` · rollback `…finance_agent.rollback.sql` |
-| Estado | **Preparada y probada en local. NO aplicada en producción** hasta que Renzo escriba «Autorizo: aplicar la migración finance_agent en producción» |
+| Estado | **Aplicada en producción el 05-12-2026** con autorización de Renzo («Autorizo los 3»). Verificada con una prueba que se deshace sola: publish, `already_published`, rechazo de `actual`, sin acceso a `hub_records` ni nóminas, 276 `bank_tx` intactos |
 | Rol | `finance_agent` (sin login, sin privilegios sobre tablas; solo EXECUTE en sus funciones) |
 | Dónde escribe | `public.hub_records`, `domain = 'money'`, `source = 'automation'`, `record_type` = `finance_review`, `finance_estimate` o `finance_agent_run`. Tipos nuevos, sin uso previo |
 | Qué no toca nunca | `bank_tx`, `payroll_*`, turnos, ZZP (`zzp_*`), patrimonio, objetivos y cualquier otro registro. Tampoco puede leerlos |
