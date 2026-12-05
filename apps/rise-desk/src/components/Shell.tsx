@@ -1,16 +1,16 @@
 import {NavLink,Outlet,useLocation} from "react-router-dom";
 import {useEffect,useState} from "react";
-import {Activity,Archive,Inbox,ListChecks,Newspaper,RefreshCw,Settings} from "lucide-react";
+import {Activity,Archive,Bookmark,ListChecks,Newspaper,RefreshCw,Settings} from "lucide-react";
 import {cn} from "~/lib/desk";
-import {useFeed,useLiveSync,useRefresh,useSession,type LiveStatus} from "~/hooks/data";
-import {isUnread} from "~/lib/desk";
+import {useEditionItems,useLiveSync,useRefresh,useSession,useToday,type LiveStatus} from "~/hooks/data";
+import {isTechnical} from "~/lib/editorial";
 
 export const NAV=[
-  {to:"/",label:"Hoy",icon:Inbox},
+  {to:"/",label:"Hoy",icon:Newspaper},
   {to:"/tareas",label:"Tareas",icon:ListChecks},
-  {to:"/feed",label:"Feed",icon:Newspaper},
+  {to:"/guardados",label:"Guardados",icon:Bookmark},
   {to:"/archivo",label:"Archivo",icon:Archive},
-  {to:"/actividad",label:"Actividad",icon:Activity},
+  {to:"/ajustes",label:"Ajustes",icon:Settings},
 ] as const;
 
 export function Wordmark({className}:{className?:string}){
@@ -53,8 +53,9 @@ function NewBadge({n,className}:{n:number;className?:string}){
 export function Shell(){
   const {user}=useSession();
   const live=useLiveSync();
-  const feed=useFeed();
-  const unread=(feed.data??[]).filter(isUnread).length;
+  const today=useToday();
+  const edition=useEditionItems(today);
+  const unread=(edition.data??[]).filter(i=>!i.read_at&&!i.archived_at&&!isTechnical(i)).length;
   const loc=useLocation();
   useEffect(()=>{window.scrollTo({top:0});},[loc.pathname]);
   return <div className="min-h-dvh lg:grid lg:grid-cols-[248px_1fr]">
@@ -63,13 +64,13 @@ export function Shell(){
       <div className="mt-5"><RefreshButton live={live}/></div>
       <nav aria-label="Secciones" className="mt-6 space-y-1">
         {NAV.map(n=><NavLink key={n.to} to={n.to} end={n.to==="/"} className={({isActive})=>cn("flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors",
-          isActive?"bg-learn/15 text-foreground ring-1 ring-learn/40":"text-muted-foreground hover:bg-white/[0.04] hover:text-foreground")}>
-          <n.icon className="h-[18px] w-[18px]"/>{n.label}{n.to==="/feed"&&<NewBadge n={unread} className="ml-auto"/>}
+          isActive?"bg-learn/15 text-foreground ring-1 ring-learn/40":"text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground")}>
+          <n.icon className="h-[18px] w-[18px]"/>{n.label}{n.to==="/"&&<NewBadge n={unread} className="ml-auto"/>}
         </NavLink>)}
       </nav>
       <div className="mt-auto space-y-1">
-        <NavLink to="/ajustes" className={({isActive})=>cn("flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium",isActive?"bg-learn/15 text-foreground":"text-muted-foreground hover:text-foreground")}>
-          <Settings className="h-[18px] w-[18px]"/>Ajustes
+        <NavLink to="/actividad" className={({isActive})=>cn("flex min-h-10 items-center gap-3 rounded-xl px-3 text-xs font-medium",isActive?"text-foreground":"text-muted-foreground hover:text-foreground")}>
+          <Activity className="h-4 w-4"/>Actividad y automatizaciones
         </NavLink>
         <p className="truncate px-3 text-[11px] text-muted-foreground/70">{user?.email}</p>
       </div>
@@ -79,7 +80,7 @@ export function Shell(){
         <div className="flex h-14 items-center"><Wordmark className="origin-left scale-90"/></div>
         <div className="flex items-center gap-1.5">
           <RefreshButton live={live} compact/>
-          <NavLink to="/ajustes" aria-label="Ajustes" className="icon-btn h-10 w-10"><Settings className="h-4 w-4"/></NavLink>
+          <NavLink to="/actividad" aria-label="Actividad y automatizaciones" className="icon-btn h-10 w-10"><Activity className="h-4 w-4"/></NavLink>
         </div>
       </header>
       <main className="mx-auto w-full max-w-[1100px] px-4 pt-4 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6 lg:px-8 lg:pt-8 lg:pb-12">
@@ -89,7 +90,7 @@ export function Shell(){
         <ul className="mx-auto grid max-w-lg grid-cols-5">
           {NAV.map(n=><li key={n.to}><NavLink to={n.to} end={n.to==="/"} className={({isActive})=>cn("flex min-h-[58px] flex-col items-center justify-center gap-1 text-[10.5px] font-semibold",
             isActive?"text-foreground":"text-muted-foreground")}>
-            {({isActive})=><><span className={cn("relative grid h-7 w-12 place-items-center rounded-full transition-colors",isActive&&"bg-learn/25 text-learn")}><n.icon className="h-[19px] w-[19px]"/>{n.to==="/feed"&&<NewBadge n={unread} className="absolute -top-1 right-0.5"/>}</span>{n.label}</>}
+            {({isActive})=><><span className={cn("relative grid h-7 w-12 place-items-center rounded-full transition-colors",isActive&&"bg-learn/25 text-learn")}><n.icon className="h-[19px] w-[19px]"/>{n.to==="/"&&<NewBadge n={unread} className="absolute -top-1 right-0.5"/>}</span>{n.label}</>}
           </NavLink></li>)}
         </ul>
       </nav>

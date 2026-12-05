@@ -1,6 +1,6 @@
 import {StrictMode,Suspense,lazy,useCallback,useState,type FormEvent,type ReactNode} from "react";
 import {createRoot} from "react-dom/client";
-import {BrowserRouter,Route,Routes,Navigate} from "react-router-dom";
+import {BrowserRouter,Route,Routes,Navigate,useParams} from "react-router-dom";
 import {QueryClient,QueryClientProvider} from "@tanstack/react-query";
 import {AuthProvider,useAuth,loginErrorMessage} from "@/lib/auth/AuthProvider";
 import {backendEnvironmentForHost} from "@/lib/nocturne-environment.mjs";
@@ -8,12 +8,18 @@ import {Shell,Wordmark} from "~/components/Shell";
 import {Loading} from "~/components/ui";
 const Hoy=lazy(()=>import("~/pages/Hoy").then(m=>({default:m.Hoy})));
 const Tareas=lazy(()=>import("~/pages/Tareas").then(m=>({default:m.Tareas})));
-const Feed=lazy(()=>import("~/pages/Feed").then(m=>({default:m.Feed})));
-const Item=lazy(()=>import("~/pages/Item").then(m=>({default:m.Item})));
+const Articulo=lazy(()=>import("~/pages/Articulo").then(m=>({default:m.Articulo})));
+const Edicion=lazy(()=>import("~/pages/Edicion").then(m=>({default:m.Edicion})));
+const Guardados=lazy(()=>import("~/pages/Guardados").then(m=>({default:m.Guardados})));
 const Archivo=lazy(()=>import("~/pages/Archivo").then(m=>({default:m.Archivo})));
 const Actividad=lazy(()=>import("~/pages/Actividad").then(m=>({default:m.Actividad})));
 const Ajustes=lazy(()=>import("~/pages/Ajustes").then(m=>({default:m.Ajustes})));
+import {applyTheme,watchSystemTheme} from "~/lib/theme";
 import "./styles.css";
+
+applyTheme();watchSystemTheme();
+/** Enlaces antiguos /feed/:id → artículo nativo. */
+function OldItem(){const {id}=useParams();return <Navigate to={`/a/${id}`} replace/>;}
 
 const queryClient=new QueryClient({defaultOptions:{queries:{retry:1,refetchOnWindowFocus:true}}});
 
@@ -59,8 +65,11 @@ function App(){
             <Route element={<Shell/>}>
               <Route index element={<Hoy/>}/>
               <Route path="tareas" element={<Tareas/>}/>
-              <Route path="feed" element={<Feed/>}/>
-              <Route path="feed/:id" element={<Item/>}/>
+              <Route path="a/:id" element={<Articulo/>}/>
+              <Route path="edicion/:date" element={<Edicion/>}/>
+              <Route path="guardados" element={<Guardados/>}/>
+              <Route path="feed" element={<Navigate to="/" replace/>}/>
+              <Route path="feed/:id" element={<OldItem/>}/>
               <Route path="archivo" element={<Archivo/>}/>
               <Route path="actividad" element={<Actividad/>}/>
               <Route path="ajustes" element={<Ajustes/>}/>

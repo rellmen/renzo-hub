@@ -1,10 +1,9 @@
 import {useEffect,useState,type FormEvent} from "react";
-import {Link} from "react-router-dom";
-import {Archive,ArchiveRestore,Bookmark,BookmarkCheck,Bot,Calendar,Check,Circle,ExternalLink,FileText,ListPlus,Sparkles,User} from "lucide-react";
+import {Archive,ArchiveRestore,Bot,Calendar,Check,Circle,Sparkles,User} from "lucide-react";
 import {Badge,Notice,Sheet} from "~/components/ui";
-import {ACTOR_LABEL,ASSIGNEES,KIND_LABEL,PRIORITY_LABEL,SECTION_LABEL,STATUSES,STATUS_LABEL,cn,dayLabel,hostOf,isOverdue,isStale,isReport,isUnread,safeUrl,sectionOf,timeAgo,validateTask,
-  type Actor,type Assignee,type FeedItem,type Task,type TaskStatus} from "~/lib/desk";
-import {AlreadyTask,DeskBackendMissing,VersionConflict,useFeedMutations,useItemToTask,useTaskMutations,type TaskInput} from "~/hooks/data";
+import {ACTOR_LABEL,ASSIGNEES,PRIORITY_LABEL,STATUSES,STATUS_LABEL,cn,dayLabel,isOverdue,isStale,timeAgo,validateTask,
+  type Actor,type Assignee,type Task,type TaskStatus} from "~/lib/desk";
+import {DeskBackendMissing,VersionConflict,useTaskMutations,type TaskInput} from "~/hooks/data";
 
 const ACTOR_ICON={renzo:User,claude:Sparkles,chatgpt:Bot,automation:Bot,system:Bot} as const;
 
@@ -129,52 +128,4 @@ export function TaskSheet({open,task,onClose,defaultAssignee="renzo"}:{open:bool
       </div>
     </form>
   </Sheet>;
-}
-
-/** Acciones de un elemento del feed: guardar, leído, convertir en tarea, archivar. */
-export function FeedActions({item,compact=false}:{item:FeedItem;compact?:boolean}){
-  const m=useFeedMutations();const toTask=useItemToTask();
-  const now=()=>new Date().toISOString();
-  const [msg,setMsg]=useState("");
-  const convert=async()=>{setMsg("");
-    try{await toTask.mutateAsync(item);setMsg("Tarea creada en «Mías».");}
-    catch(e){setMsg(e instanceof AlreadyTask?e.message:e instanceof Error?e.message:"No se pudo crear la tarea.");}};
-  const lbl=(t:string)=><span className={compact?"hidden sm:inline":""}>{t}</span>;
-  return <div className="flex flex-wrap items-center gap-1.5">
-    <button type="button" className="btn-ghost min-h-9 px-3" onClick={()=>m.mutate({id:item.id,patch:{saved_at:item.saved_at?null:now()}})}
-      aria-pressed={!!item.saved_at} aria-label={item.saved_at?"Quitar de guardados":"Guardar"}>{item.saved_at?<BookmarkCheck className="h-4 w-4 text-learn"/>:<Bookmark className="h-4 w-4"/>}{lbl(item.saved_at?"Guardado":"Guardar")}</button>
-    <button type="button" className="btn-ghost min-h-9 px-3" onClick={()=>m.mutate({id:item.id,patch:{read_at:item.read_at?null:now()}})}
-      aria-label={item.read_at?"Marcar como no leído":"Marcar como leído"}><Check className="h-4 w-4"/>{lbl(item.read_at?"No leído":"Leído")}</button>
-    <button type="button" className="btn-ghost min-h-9 px-3" onClick={convert} disabled={toTask.isPending} aria-label="Convertir en tarea"><ListPlus className="h-4 w-4"/>{lbl("Tarea")}</button>
-    <button type="button" className="btn-ghost min-h-9 px-3" onClick={()=>m.mutate({id:item.id,patch:{archived_at:item.archived_at?null:now()}})}
-      aria-label={item.archived_at?`Restaurar «${item.title}»`:`Archivar «${item.title}»`}>{item.archived_at?<ArchiveRestore className="h-4 w-4"/>:<Archive className="h-4 w-4"/>}</button>
-    {msg&&<span role="status" className="basis-full text-xs text-muted-foreground">{msg}</span>}
-  </div>;
-}
-
-export function FeedCard({item}:{item:FeedItem}){
-  const url=safeUrl(item.url);
-  const unread=isUnread(item);
-  const report=isReport(item);
-  return <article className={cn("rounded-xl border border-hairline bg-white/[0.02] p-3.5",unread&&"border-learn/30")}>
-    <div className="mb-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
-      {unread&&<span className="inline-flex items-center gap-1 font-semibold text-learn"><span className="h-1.5 w-1.5 rounded-full bg-learn" aria-hidden/>Nuevo</span>}
-      <Badge tone={report?"info":item.kind==="news"?"neutral":"warn"}>{report?"Informe":KIND_LABEL[item.kind]}</Badge>
-      <span>{SECTION_LABEL[sectionOf(item)]}</span>
-      {item.source_name||hostOf(url)?<span>· {item.source_name||hostOf(url)}</span>:null}
-      {item.relevance!=null&&<span className="tabular">· relevancia {item.relevance}</span>}
-    </div>
-    <h3 className="text-[15px] font-semibold leading-snug text-foreground">
-      <Link to={`/feed/${item.id}`} className="hover:underline">{item.title}</Link>
-      {url&&<a href={url} target="_blank" rel="noopener noreferrer nofollow" className="ml-1 inline-block align-middle text-muted-foreground hover:text-foreground" aria-label="Abrir la fuente en otra pestaña"><ExternalLink className="h-3.5 w-3.5"/></a>}
-    </h3>
-    {item.summary&&<p className="mt-1 text-sm text-muted-foreground">{item.summary}</p>}
-    {report&&<Link to={`/feed/${item.id}`} className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-learn"><FileText className="h-3.5 w-3.5"/>Leer informe completo</Link>}
-    {item.tags.length>0&&<div className="mt-2 flex flex-wrap gap-1">{item.tags.map(t=><span key={t} className="rounded-full bg-white/[0.05] px-2 py-0.5 text-[11px] text-muted-foreground">#{t}</span>)}</div>}
-    <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-      <ActorBadge actor={item.created_by} prefix="de"/>
-      <span className="flex-1"/>
-      <FeedActions item={item} compact/>
-    </div>
-  </article>;
 }

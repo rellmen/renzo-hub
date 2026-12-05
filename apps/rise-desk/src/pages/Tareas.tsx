@@ -1,9 +1,9 @@
 import {useState} from "react";
 import {ListChecks,Plus} from "lucide-react";
-import {Empty,Loading,PageTitle,Tabs,useTab} from "~/components/ui";
+import {Empty,Loading,Notice,PageTitle,Tabs,useTab} from "~/components/ui";
 import {BackendState,TaskRow,TaskSheet} from "~/components/desk";
 import {useTasks} from "~/hooks/data";
-import {filterTasks,sortTasks,type Assignee,type Task,type TaskFilter} from "~/lib/desk";
+import {STALE_HOURS,filterTasks,isStale,sortTasks,type Assignee,type Task,type TaskFilter} from "~/lib/desk";
 
 const IDS=["mias","claude","chatgpt","hechas","archivadas"] as const;
 const EMPTY:Record<TaskFilter,string>={
@@ -20,11 +20,13 @@ export function Tareas(){
   const list=q.data??[];
   const n=(f:TaskFilter)=>filterTasks(list,f).length;
   const shown=sortTasks(filterTasks(list,tab));
+  const stale=list.filter(t=>isStale(t));
   const assignee:Assignee=tab==="claude"||tab==="chatgpt"?tab:"renzo";
   return <>
     <PageTitle eyebrow="Rise Desk" title="Tareas" subtitle="Quién lleva qué. Los cambios de Claude y ChatGPT quedan en el registro de actividad."
       action={<button className="btn-learn" onClick={()=>setOpen("new")}><Plus className="h-4 w-4"/>Nueva</button>}/>
     {q.error?<BackendState error={q.error}/>:<>
+      {stale.length>0&&<Notice tone="warn" className="mb-4">{stale.length} tarea{stale.length===1?"":"s"} de Claude o ChatGPT sin cambios en más de {STALE_HOURS} h. Ciérralas con «Hecha» o confirma con «Sigue».</Notice>}
       <Tabs label="Filtrar tareas" value={tab} onChange={setTab} tabs={[
         {id:"mias",label:"Mías",badge:n("mias")},{id:"claude",label:"Claude",badge:n("claude")},{id:"chatgpt",label:"ChatGPT",badge:n("chatgpt")},
         {id:"hechas",label:"Hechas"},{id:"archivadas",label:"Archivadas"}]}/>

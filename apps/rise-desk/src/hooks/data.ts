@@ -3,6 +3,7 @@
 import {useEffect,useState} from "react";
 import {useIsFetching,useMutation,useQuery,useQueryClient} from "@tanstack/react-query";
 import {useAuth} from "@/lib/auth/AuthProvider";
+import {actionKey,categoryOf,CATEGORY_LABEL,editionDate,editionDays,msUntilNextEdition,type EdItem} from "~/lib/editorial";
 import {taskFromItem,type Activity,type Assignee,type FeedItem,type Run,type Task,type TaskStatus} from "~/lib/desk";
 
 export function useSession(){
@@ -59,7 +60,7 @@ export function useRefresh(){
 }
 
 const TASK_COLS="id,owner_id,title,details,assignee,status,priority,due_date,project,source,source_ref,dedupe_key,created_by,updated_by,owner_edited,version,completed_at,archived_at,created_at,updated_at";
-const FEED_COLS="id,kind,title,summary,body_md,url,source_name,topic,tags,relevance,published_at,feed_date,run_key,created_by,read_at,saved_at,archived_at,created_at,version";
+const FEED_COLS="id,kind,title,summary,body_md,url,source_name,topic,tags,relevance,published_at,feed_date,run_key,dedupe_key,created_by,read_at,saved_at,archived_at,created_at,version";
 
 export function useTasks(){
   const {client,uid}=useSession();
@@ -117,8 +118,9 @@ export function useFeedMutations(){
       const {error}=await client!.from("hub_feed_items").update(patch).eq("id",id);check(error);
     },
     onMutate:async({id,patch})=>{
-      const key=["desk","feed"];await qc.cancelQueries({queryKey:key});
-      qc.setQueriesData<FeedItem[]>({queryKey:key},old=>old?.map(i=>i.id===id?{...i,...patch}:i));
+      // Cambio optimista en todas las listas del feed (edición, guardados, informe, archivo) y en el artículo abierto.
+      qc.setQueriesData<unknown>({queryKey:["desk"]},(old:unknown)=>Array.isArray(old)?old.map(i=>i&&typeof i==="object"&&(i as FeedItem).id===id&&"feed_date" in i?{...i,...patch}:i)
+        :old&&typeof old==="object"&&(old as FeedItem).id===id&&"feed_date" in old?{...old,...patch}:old);
     },
     onSettled:()=>{qc.invalidateQueries({queryKey:["desk"]});},
   });
@@ -163,7 +165,7 @@ export function useRuns(){
     }});
 }
 
-export class AlreadyTask extends Error{constructor(){super("Ya hay una tarea creada desde este elemento.");}}
+export class AlreadyTask extends Error{constructor(msg="Ya hay una tarea creada desde este elemento."){super(msg);}}
 /** Convierte un elemento del feed en tarea de Renzo (no duplica: dedupe_key feed:<id>). */
 export function useItemToTask(){
   const {client,uid}=useSession();
@@ -171,8 +173,75 @@ export function useItemToTask(){
   return useMutation({onSuccess:()=>qc.invalidateQueries({queryKey:["desk"]}),
     mutationFn:async(i:FeedItem)=>{
       const t=taskFromItem(i);
-      const {error}=await client!.from("hub_tasks").insert({owner_id:uid,title:t.title,details:t.details,assignee:"renzo",priority:3,project:t.project,dedupe_key:t.dedupe_key});
+      const details=t.details.replace("Desde el feed de Rise Desk","Desde Hoy en Rise Desk").replace(/\(.*?\)/,`(${CATEGORY_LABEL[categoryOf(i)]}, edición ${i.feed_date})`);
+      const {error}=await client!.from("hub_tasks").insert({owner_id:uid,title:t.title,details,assignee:"renzo",priority:3,project:CATEGORY_LABEL[categoryOf(i)],dedupe_key:t.dedupe_key});
       if(error?.code==="23505")throw new AlreadyTask();
+      check(error);
+    }});
+}
+
+// ---------------------------------------------------------------------------------------------
+// Periódico «Hoy»
+// ---------------------------------------------------------------------------------------------
+/** Fecha de la edición actual (Amsterdam). Cambia sola a medianoche y al volver a la pestaña. */
+export function useToday():string{
+  const [today,setToday]=useState(()=>editionDate());
+  useEffect(()=>{
+    let t:ReturnType<typeof setTimeout>;
+    const tick=()=>{setToday(editionDate());t=setTimeout(tick,msUntilNextEdition()+500);};
+    t=setTimeout(tick,msUntilNextEdition()+500);
+    const onVisible=()=>{if(document.visibilityState==="visible")setToday(editionDate());};
+    document.addEventListener("visibilitychange",onVisible);
+    return()=>{clearTimeout(t);document.removeEventListener("visibilitychange",onVisible);};
+  },[]);
+  return today;
+}
+/** Elementos de una edición: feed_date = date (incluye archivados para poder restaurarlos desde el artículo). */
+export function useEditionItems(date:string){
+  const {client,uid}=useSession();
+  return useQuery({queryKey:["desk","edition",uid,date],enabled:!!client&&!!uid,staleTime:5000,refetchInterval:POLL_MS,
+    retry:(n,e)=>!(e instanceof DeskBackendMissing)&&n<2,
+    queryFn:async()=>{
+      const {data,error}=await client!.from("hub_feed_items").select(FEED_COLS).eq("feed_date",date).order("created_at",{ascending:true}).limit(300);
+      check(error);return (data??[]) as EdItem[];
+    }});
+}
+/** Otros elementos del mismo run_key (oportunidades de un informe). */
+export function useRunItems(runKey:string|null|undefined){
+  const {client,uid}=useSession();
+  return useQuery({queryKey:["desk","run-items",uid,runKey],enabled:!!client&&!!uid&&!!runKey,staleTime:5000,
+    queryFn:async()=>{
+      const {data,error}=await client!.from("hub_feed_items").select(FEED_COLS).eq("run_key",runKey!).order("created_at",{ascending:true}).limit(100);
+      check(error);return (data??[]) as EdItem[];
+    }});
+}
+/** Guardados, de cualquier fecha. */
+export function useSaved(){
+  const {client,uid}=useSession();
+  return useQuery({queryKey:["desk","saved",uid],enabled:!!client&&!!uid,staleTime:5000,refetchInterval:POLL_MS,
+    queryFn:async()=>{
+      const {data,error}=await client!.from("hub_feed_items").select(FEED_COLS).not("saved_at","is",null).order("saved_at",{ascending:false}).limit(1000);
+      check(error);return (data??[]) as EdItem[];
+    }});
+}
+/** Resumen de todas las ediciones para la hemeroteca (sin el texto de los informes). */
+export function useEditionIndex(){
+  const {client,uid}=useSession();
+  return useQuery({queryKey:["desk","edition-index",uid],enabled:!!client&&!!uid,staleTime:15000,
+    queryFn:async()=>{
+      const {data,error}=await client!.from("hub_feed_items").select("feed_date,kind,topic,tags,run_key,read_at,saved_at,archived_at").order("feed_date",{ascending:false}).limit(10000);
+      check(error);return editionDays(((data??[]) as Omit<EdItem,"body_md">[]).map(i=>({...i,body_md:null})));
+    }});
+}
+/** Convierte una acción recomendada en tarea de Renzo. dedupe_key accion:<id>:<hash>: no se duplica. */
+export function useActionToTask(){
+  const {client,uid}=useSession();
+  const qc=useQueryClient();
+  return useMutation({onSuccess:()=>qc.invalidateQueries({queryKey:["desk"]}),
+    mutationFn:async({item,text}:{item:EdItem;text:string})=>{
+      const {error}=await client!.from("hub_tasks").insert({owner_id:uid,title:text.slice(0,300),assignee:"renzo",priority:3,
+        project:CATEGORY_LABEL[categoryOf(item)],details:`Acción recomendada en «${item.title}» (Hoy, ${item.feed_date}).`,dedupe_key:actionKey(item.id,text)});
+      if(error?.code==="23505")throw new AlreadyTask("Esta acción ya está en tus tareas.");
       check(error);
     }});
 }
