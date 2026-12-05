@@ -67,6 +67,15 @@ Si algo no se pudo comprobar, se dice "no verificado" y por qué. Nunca "ya est�
 ## Microapps
 - Nuevas microapps: `./scripts/renzo-hub new-microapp` y `docs/MICROAPPS.md`. Se declaran solo en `microapps/registry.js`; datos sencillos en `hub_records` vía `microapps/records.js`.
 
+## Protocolo compartido Renzo + Claude + ChatGPT (Rise Desk)
+Contrato completo: `docs/AGENT-PROTOCOL.md`. Obligatorio para cualquier agente con acceso a Supabase:
+- Las tareas, el feed y el registro de actividad viven en `hub_tasks`, `hub_feed_items`, `hub_agent_runs` y `hub_activity_log` (Supabase producción `mgncykyrhavpepfggmng`, aplicada el 05-12-2026 con autorización de Renzo).
+- Un agente escribe **solo** con `begin; set local role hub_agent; select hub_agent.<función>(...); commit;`. Nunca SQL directa sobre esas ni otras tablas.
+- Autor siempre explícito (`"actor": "chatgpt"` o `"claude"`); `dedupe_key` en tareas y `run_key` en publicaciones; repetir no duplica.
+- Nada se borra: se archiva. Si Renzo editó una tarea, los agentes no la sobrescriben.
+- Rise Brief es otra app: sus informes van a su esquema propio `brief` mediante `brief_ingest.publish` (repo `rellmen/Rise-Brief`). No mezclar datos de Rise Brief con `hub_*`.
+- Al terminar una conversación con tareas, el agente dice en el chat qué ha creado o cambiado.
+
 ## Seguridad y datos
 - Nunca pongas claves, tokens ni contraseñas en código, documentación, commits o comandos. La publishable key solo se sirve desde `/api/supabase-config`.
 - Migraciones Supabase solo aditivas; primero en staging; las de producción requieren autorización de Renzo.

@@ -1,5 +1,14 @@
 # RISE HUB (antes Renzo Hub) · versión vigente
 
+## Rise Desk · tareas y feed con Claude y ChatGPT · 5 diciembre 2026 · PR hacia staging
+
+Decisión de Renzo (05-12-2026): opción A, app nueva `apps/rise-desk` con la misma Supabase; ChatGPT publica las noticias; ChatGPT y Claude actualizan tareas según lo que habla con ellos.
+
+- **Base de datos (producción, autorizado por Renzo: «Autorizo: aplicar la migración rise_desk_agent_layer en producción»):** `hub_tasks`, `hub_feed_items`, `hub_agent_runs`, `hub_activity_log`, esquema y rol `hub_agent`. Solo aditiva. Verificado en producción con una prueba que se deshace sola (crear, idempotencia, estado, archivar, feed y `already_published`, sin acceso a `hub_records` ni nóminas, borrado bloqueado, 5 entradas de log). Advisors de seguridad sin avisos nuevos. **Staging no la tiene** (proyecto pausado).
+- **Protocolo de agentes:** `docs/AGENT-PROTOCOL.md` y sección en `AGENTS.md`.
+- **Pruebas:** DB 46/46 en Postgres 16 local + rollback y reaplicación (`tests/db/rise-desk/run.sh`); vitest 11/11; tsc y build; QA visual simulada iPhone 13 y 1440 px (`tests/e2e/rise-desk-visual-mock.mjs`), sin desbordes, 6 escrituras comprobadas (sin DELETE, con versión); raíz 725/725. CI en `.github/workflows/rise-desk.yml`.
+- **Pendiente de Renzo:** crear el proyecto Vercel `rise-desk` (raíz `apps/rise-desk`) con las variables de producción, y fusionar el PR.
+
 ## Rise Academy · app independiente de estudio · 2 diciembre 2026 · PR hacia staging
 
 Decisión de Renzo (02-12-2026): Academy sale de Rise como app propia, con el mismo modelo que My Finance. Respuestas: alcance **+25 e idiomas** (Data y Carrera se queda en Rise), carpeta `apps/academy` en este repo con dominio propio y la misma Supabase, **Academy se quita de Rise y queda solo un acceso**, y las 120 lecciones se estudian ya con marca de borrador.
