@@ -10,6 +10,7 @@
 | `harden_grants_and_functions` | ✔ aplicada 2026-10-10 02:20 (verificada 0/0/0) | ✔ 2026-10-08 y 2026-10-10 01:06 | ✔ `migrations/20261008120000_…` · rollback en `supabase/rollbacks/` |
 | `financial_ingest_always_review` | ✔ aplicada 2026-10-10 02:20 (md5 `6756a66a…`) | ✔ 2026-10-08 | ✔ `migrations/20261008140000_…` |
 | `payroll_pay_date_rule` (mes por fecha de cobro) | ✔ aplicada 2026-10-10 12:10 (verificada) | ✔ 2026-10-10 12:02 | ✔ `migrations/20261010030000_…` |
+| `rise_desk_agent_layer` (Rise Desk: `hub_tasks`, `hub_feed_items`, `hub_agent_runs`, `hub_activity_log`, esquema y rol `hub_agent`) | ✔ aplicada 2026-12-05 con autorización de Renzo (verificada con prueba que se deshace) | ✘ (staging pausado) | `pending/20261205090000_…` + rollback · protocolo `docs/AGENT-PROTOCOL.md` |
 | `staging_revoke_maintain` | n/a | ✔ 2026-10-08 | `supabase/pending/` (solo staging) |
 | Buckets `portfolio-files`, `progress-photos` (privados, 10 MB, política `*_owner` ALL por carpeta de usuario) | ✔ (leído por Renzo el 2026-10-11; `portfolio-files` con 3 archivos) | tras aplicar la migración | ✔ `20261011120000_storage_portfolio_progress_buckets.sql` (copiada de producción; allí no cambia nada). Prueba `tools/db-replica/buckets_test.sh` |
 
