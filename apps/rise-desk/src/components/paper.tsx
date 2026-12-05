@@ -71,13 +71,23 @@ export function OpportunityRow({item}:{item:EdItem}){
   </li>;
 }
 
+/** «N oportunidades · M sin leer»: las oportunidades de un informe se leen dentro del artículo. */
+function OppsLine({opps,item,className}:{opps:EdItem[];item:EdItem;className?:string}){
+  if(!opps.length)return null;
+  const unread=opps.filter(o=>!o.read_at).length;
+  return <Link to={articlePath(item)} className={cn("inline-flex flex-wrap items-center gap-1 text-xs font-semibold text-learn",className)}>
+    {opps.length===1?"1 oportunidad":`${opps.length} oportunidades`} en este informe
+    {unread>0&&<span className="inline-flex items-center gap-1"><span aria-hidden>·</span><span className="h-1.5 w-1.5 rounded-full bg-learn" aria-hidden/>{unread} sin leer</span>}
+    <ArrowRight className="h-3.5 w-3.5"/></Link>;
+}
+
 /** Historia en una sección: titular, entradilla y oportunidades del informe. */
-function Story({item,opps=0}:{item:EdItem;opps?:number}){
+function Story({item,opps}:{item:EdItem;opps:EdItem[]}){
   return <article className="py-4 first:pt-2">
     <h3 className="headline text-[1.45rem] sm:text-[1.6rem]"><Link to={articlePath(item)} className="story-link">{item.title}</Link></h3>
     {item.summary&&<p className="dek mt-1.5 text-[1.02rem]">{item.summary}</p>}
     <Meta item={item} showCategory={false} className="mt-2"/>
-    {opps>0&&<Link to={articlePath(item)} className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-learn">{opps} oportunidad{opps===1?"":"es"} en este informe<ArrowRight className="h-3.5 w-3.5"/></Link>}
+    <OppsLine opps={opps} item={item} className="mt-2"/>
   </article>;
 }
 
@@ -160,13 +170,13 @@ export function EditionView({date,today,mode}:{date:string;today:string;mode:"to
         {e.featured.summary&&<p className="dek mx-auto mt-4 max-w-2xl text-lg sm:text-xl">{e.featured.summary}</p>}
         <Meta item={e.featured} showCategory={false} className="mt-4 justify-center"/>
         <Link to={articlePath(e.featured)} className="btn-learn mt-6">Leer el artículo<ArrowRight className="h-4 w-4"/></Link>
-        {(e.attached.get(e.featured.id)?.length??0)>0&&<p className="mt-3 text-xs text-muted-foreground">Incluye {e.attached.get(e.featured.id)!.length===1?"1 oportunidad":`${e.attached.get(e.featured.id)!.length} oportunidades`} con su fuente original.</p>}
+        <div><OppsLine opps={e.attached.get(e.featured.id)??[]} item={e.featured} className="mt-3"/></div>
       </section>}
 
       <div className="edition-columns">
         {e.sections.map(s=><section key={s.category} aria-labelledby={`s-${s.category}`} className="mb-8">
           <div className="section-head"><h2 id={`s-${s.category}`} className="kicker">{CATEGORY_LABEL[s.category]}</h2></div>
-          {s.articles.length>0&&<div className="divide-y divide-hairline">{s.articles.map(a=><Story key={a.id} item={a} opps={e.attached.get(a.id)?.length??0}/>)}</div>}
+          {s.articles.length>0&&<div className="divide-y divide-hairline">{s.articles.map(a=><Story key={a.id} item={a} opps={e.attached.get(a.id)??[]}/>)}</div>}
           {s.briefs.length>0&&<ul className="divide-y divide-hairline">{s.briefs.map(b=><Brief key={b.id} item={b}/>)}</ul>}
           {s.opportunities.length>0&&<div className="mt-2">
             {(s.articles.length+s.briefs.length)>0&&<p className="mb-1 text-[11px] font-semibold tracking-[0.12em] text-muted-foreground uppercase">Oportunidades</p>}

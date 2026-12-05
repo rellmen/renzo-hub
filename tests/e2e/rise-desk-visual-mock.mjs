@@ -122,6 +122,7 @@ try{
     for(const t of ['4 de diciembre','archivado','Prueba técnica','Thermo Fisher · Inventory'])
       assert.equal(await main.getByRole('link',{name:new RegExp(t)}).count(),0,`${label}: «${t}» no está en la portada`);
     assert.ok(await main.getByText(/\d+ min de lectura/).first().isVisible(),`${label}: tiempo de lectura`);
+    assert.ok(await main.getByRole('link',{name:/1 oportunidad en este informe.*1 sin leer/}).isVisible(),`${label}: las oportunidades sin leer se ven en su informe`);
     assert.ok(await main.getByText('Prioridades del día').isVisible(),`${label}: prioridades`);
     assert.equal(await main.locator('section[aria-labelledby=prio] ol > li').count(),3,`${label}: máximo 3 prioridades sin duplicar`);
     assert.ok(await main.getByText('Previsto hoy').isVisible(),`${label}: calendario editorial`);
