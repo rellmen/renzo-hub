@@ -134,6 +134,11 @@ commit;
 
 ## 3. Cuándo crear o actualizar tareas a partir de una conversación
 
+**Regla de Renzo (05-12-2026): ninguna tarea terminada se queda abierta.** En cuanto Claude o ChatGPT acaban
+una tarea suya, la marcan `done` en ese mismo turno con `task_set_status`; al cerrar la conversación no puede
+quedar ninguna suya en `doing`. Si se para a medias: `waiting` (y el motivo en el chat). Si deja de tener sentido:
+`archive`. Una tarea `done` sale sola de «Mías», «Claude» y «ChatGPT» y pasa a «Hechas».
+
 - Renzo dice que hará algo concreto, o pide que se le recuerde → tarea `assignee: renzo`.
 - La IA se compromete a hacer algo fuera de la conversación (preparar, investigar, publicar) → tarea con `assignee` = esa IA.
 - Renzo dice que algo está hecho, empezado o bloqueado → `task_set_status` (`done`, `doing`, `waiting`).

@@ -79,6 +79,11 @@ try{
       await page.screenshot({path:`${shots}/${label}-${name}.png`,fullPage:true});
     };
     await snap('/','hoy','Lo que llevan las IA');
+    // Botón Actualizar (cabecera en móvil, barra lateral en ordenador) y estado del refresco automático.
+    const before=writes.length;
+    await page.getByRole('button',{name:'Actualizar ahora'}).filter({visible:true}).first().click();
+    await page.getByText(/En vivo|Auto 15 s|Conectando/).filter({visible:true}).first().waitFor();
+    assert.equal(writes.length,before,`${label}: actualizar no escribe nada`);
     assert.ok(await page.getByText('Vencida').first().isVisible(),`${label}: marca la vencida`);
     await snap('/tareas','tareas','Llamar a SD Worx');
     await snap('/tareas?t=claude','tareas-claude','Portar Rise Brief');

@@ -1,6 +1,7 @@
 // Datos de Rise Desk. Lecturas y escrituras directas con RLS (usuario = Renzo).
 // Los agentes NO usan esta capa: escriben con las funciones hub_agent.* (docs/AGENT-PROTOCOL.md).
-import {useMutation,useQuery,useQueryClient} from "@tanstack/react-query";
+import {useEffect,useState} from "react";
+import {useIsFetching,useMutation,useQuery,useQueryClient} from "@tanstack/react-query";
 import {useAuth} from "@/lib/auth/AuthProvider";
 import type {Activity,Assignee,FeedItem,Task,TaskStatus} from "~/lib/desk";
 
@@ -18,12 +19,51 @@ function check(error:{code?:string;message:string}|null){
   throw new Error(error.message);
 }
 
+/** Respaldo si el tiempo real no está disponible: la app pide datos nuevos cada 15 s mientras está visible. */
+export const POLL_MS=15000;
+
+/**
+ * Tiempo real: escucha altas y cambios de hub_tasks, hub_feed_items y hub_activity_log (Supabase Realtime,
+ * con las mismas reglas RLS) y recarga al momento. Si el canal no conecta, quedan el sondeo cada 15 s,
+ * la recarga al volver a la pestaña y el botón Actualizar.
+ */
+export type LiveStatus="connecting"|"live"|"polling";
+export function useLiveSync():LiveStatus{
+  const {client,uid}=useSession();
+  const qc=useQueryClient();
+  const [status,setStatus]=useState<LiveStatus>("connecting");
+  useEffect(()=>{
+    if(!client||!uid)return;
+    let timer:ReturnType<typeof setTimeout>|undefined;
+    const bump=()=>{clearTimeout(timer);timer=setTimeout(()=>qc.invalidateQueries({queryKey:["desk"]}),250);};
+    const channel=client.channel(`desk-${uid}`);
+    for(const table of ["hub_tasks","hub_feed_items","hub_activity_log"])
+      channel.on("postgres_changes",{event:"*",schema:"public",table,filter:`owner_id=eq.${uid}`},bump);
+    channel.subscribe(state=>{
+      if(state==="SUBSCRIBED")setStatus("live");
+      else if(state==="CHANNEL_ERROR"||state==="TIMED_OUT"||state==="CLOSED")setStatus("polling");
+    });
+    const onVisible=()=>{if(document.visibilityState==="visible")qc.invalidateQueries({queryKey:["desk"]});};
+    document.addEventListener("visibilitychange",onVisible);
+    return()=>{clearTimeout(timer);document.removeEventListener("visibilitychange",onVisible);client.removeChannel(channel);};
+  },[client,uid,qc]);
+  return status;
+}
+
+/** Botón Actualizar: recarga todo y dice cuándo fue la última vez. */
+export function useRefresh(){
+  const qc=useQueryClient();
+  const fetching=useIsFetching({queryKey:["desk"]})>0;
+  const updatedAt=Math.max(0,...qc.getQueryCache().findAll({queryKey:["desk"]}).map(q=>q.state.dataUpdatedAt));
+  return {fetching,updatedAt,refresh:()=>qc.invalidateQueries({queryKey:["desk"]})};
+}
+
 const TASK_COLS="id,owner_id,title,details,assignee,status,priority,due_date,project,source,source_ref,dedupe_key,created_by,updated_by,owner_edited,version,completed_at,archived_at,created_at,updated_at";
 const FEED_COLS="id,kind,title,summary,body_md,url,source_name,topic,tags,relevance,published_at,feed_date,run_key,created_by,read_at,saved_at,archived_at,created_at,version";
 
 export function useTasks(){
   const {client,uid}=useSession();
-  return useQuery({queryKey:["desk","tasks",uid],enabled:!!client&&!!uid,staleTime:15000,refetchInterval:60000,
+  return useQuery({queryKey:["desk","tasks",uid],enabled:!!client&&!!uid,staleTime:5000,refetchInterval:POLL_MS,
     retry:(n,e)=>!(e instanceof DeskBackendMissing)&&n<2,
     queryFn:async()=>{
       const {data,error}=await client!.from("hub_tasks").select(TASK_COLS).order("updated_at",{ascending:false}).limit(500);
@@ -32,7 +72,7 @@ export function useTasks(){
 }
 export function useFeed(){
   const {client,uid}=useSession();
-  return useQuery({queryKey:["desk","feed",uid],enabled:!!client&&!!uid,staleTime:30000,refetchInterval:120000,
+  return useQuery({queryKey:["desk","feed",uid],enabled:!!client&&!!uid,staleTime:5000,refetchInterval:POLL_MS,
     retry:(n,e)=>!(e instanceof DeskBackendMissing)&&n<2,
     queryFn:async()=>{
       const {data,error}=await client!.from("hub_feed_items").select(FEED_COLS).order("feed_date",{ascending:false}).order("created_at",{ascending:false}).limit(300);
@@ -41,7 +81,7 @@ export function useFeed(){
 }
 export function useActivity(){
   const {client,uid}=useSession();
-  return useQuery({queryKey:["desk","activity",uid],enabled:!!client&&!!uid,staleTime:15000,refetchInterval:60000,
+  return useQuery({queryKey:["desk","activity",uid],enabled:!!client&&!!uid,staleTime:5000,refetchInterval:POLL_MS,
     retry:(n,e)=>!(e instanceof DeskBackendMissing)&&n<2,
     queryFn:async()=>{
       const {data,error}=await client!.from("hub_activity_log").select("id,actor,operation,table_name,record_id,changes,request_ref,occurred_at").order("occurred_at",{ascending:false}).limit(200);

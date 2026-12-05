@@ -11,6 +11,12 @@ Decisión de Renzo (05-12-2026): opción A, app nueva como extensión de Rise, m
 | Actividad | Registro de solo lectura: quién cambió qué y cuándo, filtrable por autor |
 | Ajustes | Sesión y cómo escriben los agentes |
 
+## Refresco
+
+- Botón **Actualizar** (cabecera en móvil, barra lateral en ordenador) con la hora de la última carga.
+- **En vivo:** suscripción Supabase Realtime a `hub_tasks`, `hub_feed_items` y `hub_activity_log` (filtrada por dueño, con RLS). Necesita esas tablas en la publicación `supabase_realtime`.
+- **Auto 15 s:** si el tiempo real no conecta, la app pide datos nuevos cada 15 s mientras está visible y al volver a la pestaña.
+
 ## Datos
 
 - Tablas `hub_tasks`, `hub_feed_items`, `hub_agent_runs`, `hub_activity_log` (Supabase producción `mgncykyrhavpepfggmng`, aplicada 05-12-2026).

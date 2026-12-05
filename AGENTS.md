@@ -74,7 +74,7 @@ Contrato completo: `docs/AGENT-PROTOCOL.md`. Obligatorio para cualquier agente c
 - Autor siempre explícito (`"actor": "chatgpt"` o `"claude"`); `dedupe_key` en tareas y `run_key` en publicaciones; repetir no duplica.
 - Nada se borra: se archiva. Si Renzo editó una tarea, los agentes no la sobrescriben.
 - Rise Brief es otra app: sus informes van a su esquema propio `brief` mediante `brief_ingest.publish` (repo `rellmen/Rise-Brief`). No mezclar datos de Rise Brief con `hub_*`.
-- Al terminar una conversación con tareas, el agente dice en el chat qué ha creado o cambiado.
+- Al acabar una tarea propia, el agente la marca `done` en ese mismo turno; ninguna suya queda en `doing` al cerrar la conversación. Al terminar, dice en el chat qué ha creado o cambiado.
 
 ## Seguridad y datos
 - Nunca pongas claves, tokens ni contraseñas en código, documentación, commits o comandos. La publishable key solo se sirve desde `/api/supabase-config`.
