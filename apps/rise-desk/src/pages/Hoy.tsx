@@ -4,7 +4,7 @@ import {AlertTriangle,Bot,CheckCircle2,ListChecks,Plus,Sparkles} from "lucide-re
 import {Card,Empty,Kpi,Loading,PageTitle} from "~/components/ui";
 import {ActorBadge,BackendState,FeedCard,TaskRow,TaskSheet} from "~/components/desk";
 import {useActivity,useFeed,useRuns,useTasks} from "~/hooks/data";
-import {automationStatus,counts,describeActivity,filterFeed,filterTasks,isUnread,sortTasks,timeAgo,todayAms,type Task} from "~/lib/desk";
+import {STALE_HOURS,automationStatus,counts,describeActivity,filterFeed,filterTasks,isStale,isUnread,sortTasks,timeAgo,todayAms,type Task} from "~/lib/desk";
 
 export function Hoy(){
   const tasks=useTasks();const feed=useFeed();const act=useActivity();const runs=useRuns();
@@ -44,6 +44,7 @@ export function Hoy(){
         {c.doneToday>0&&<p className="mt-3 text-xs text-muted-foreground">{c.doneToday} hecha{c.doneToday===1?"":"s"} hoy.</p>}
       </Card>
       <Card title="Lo que llevan las IA" action={<Link to="/tareas?t=claude" className="text-xs text-learn">Ver</Link>}>
+        {ai.some(t=>isStale(t))&&<p className="mb-2 text-xs text-[color:var(--status-warning)]">{ai.filter(t=>isStale(t)).length} sin cambios en más de {STALE_HOURS} h: ciérralas con «Hecha» o confirma con «Sigue».</p>}
         {ai.length?<ul className="space-y-2">{ai.map(t=><TaskRow key={t.id} task={t} onOpen={setOpen}/>)}</ul>
           :<p className="text-sm text-muted-foreground">Ni Claude ni ChatGPT tienen tareas abiertas.</p>}
       </Card>

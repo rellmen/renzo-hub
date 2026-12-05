@@ -2,7 +2,7 @@ import {useEffect,useState,type FormEvent} from "react";
 import {Link} from "react-router-dom";
 import {Archive,ArchiveRestore,Bookmark,BookmarkCheck,Bot,Calendar,Check,Circle,ExternalLink,FileText,ListPlus,Sparkles,User} from "lucide-react";
 import {Badge,Notice,Sheet} from "~/components/ui";
-import {ACTOR_LABEL,ASSIGNEES,KIND_LABEL,PRIORITY_LABEL,SECTION_LABEL,STATUSES,STATUS_LABEL,cn,dayLabel,hostOf,isOverdue,isReport,isUnread,safeUrl,sectionOf,timeAgo,validateTask,
+import {ACTOR_LABEL,ASSIGNEES,KIND_LABEL,PRIORITY_LABEL,SECTION_LABEL,STATUSES,STATUS_LABEL,cn,dayLabel,hostOf,isOverdue,isStale,isReport,isUnread,safeUrl,sectionOf,timeAgo,validateTask,
   type Actor,type Assignee,type FeedItem,type Task,type TaskStatus} from "~/lib/desk";
 import {AlreadyTask,DeskBackendMissing,VersionConflict,useFeedMutations,useItemToTask,useTaskMutations,type TaskInput} from "~/hooks/data";
 
@@ -27,7 +27,9 @@ export function TaskRow({task,onOpen}:{task:Task;onOpen:(t:Task)=>void}){
   const {update}=useTaskMutations();
   const done=task.status==="done";
   const overdue=isOverdue(task);
+  const stale=isStale(task);
   const toggle=()=>update.mutate({id:task.id,version:task.version,patch:{status:done?"todo":"done"}});
+  const keep=()=>update.mutate({id:task.id,version:task.version,patch:{status:task.status}});
   return <li className={cn("flex items-start gap-3 rounded-xl border border-hairline bg-white/[0.02] p-3",task.archived_at&&"opacity-60")}>
     <button type="button" onClick={toggle} disabled={!!task.archived_at||update.isPending}
       aria-label={done?`Marcar «${task.title}» como pendiente`:`Marcar «${task.title}» como hecha`}
@@ -45,8 +47,13 @@ export function TaskRow({task,onOpen}:{task:Task;onOpen:(t:Task)=>void}){
         {task.project&&<Badge>{task.project}</Badge>}
         {task.created_by!=="renzo"&&<span className="text-[11px] text-muted-foreground">creada por {ACTOR_LABEL[task.created_by]}</span>}
       </div>
+      {stale&&<span className="mt-1.5 block text-xs text-[color:var(--status-warning)]">¿Sigue abierta? Sin cambios {timeAgo(task.updated_at)}.</span>}
       {update.error&&<p role="alert" className="mt-1 text-xs text-[color:var(--status-critical)]">{update.error.message}</p>}
     </button>
+    {stale&&<div className="flex shrink-0 flex-col gap-1.5">
+      <button type="button" onClick={toggle} disabled={update.isPending} className="rounded-lg border border-[color:var(--status-good)]/50 px-2.5 py-1 text-xs font-medium text-[color:var(--status-good)]">Hecha</button>
+      <button type="button" onClick={keep} disabled={update.isPending} className="rounded-lg border border-hairline px-2.5 py-1 text-xs text-muted-foreground">Sigue</button>
+    </div>}
   </li>;
 }
 

@@ -109,3 +109,16 @@ describe("secciones",()=>{
     expect(s.map(x=>[x.source,x.runs,x.late,x.newCount])).toEqual([["employment",2,false,3],["career",1,true,0]]);
   });
 });
+
+import {isStale} from "./desk";
+describe("isStale",()=>{
+  const now=new Date("2026-12-06T12:00:00Z");
+  const base={assignee:"claude" as const,status:"todo" as const,archived_at:null,updated_at:"2026-12-05T11:00:00Z"};
+  it("marca tareas de IA abiertas sin cambios en 24 h",()=>{expect(isStale(base,now)).toBe(true);expect(isStale({...base,assignee:"chatgpt",status:"waiting"},now)).toBe(true);});
+  it("no marca las recientes, las hechas, las archivadas ni las de Renzo",()=>{
+    expect(isStale({...base,updated_at:"2026-12-06T01:00:00Z"},now)).toBe(false);
+    expect(isStale({...base,status:"done"},now)).toBe(false);
+    expect(isStale({...base,archived_at:"2026-12-05T12:00:00Z"},now)).toBe(false);
+    expect(isStale({...base,assignee:"renzo"},now)).toBe(false);
+  });
+});

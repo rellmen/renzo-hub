@@ -57,6 +57,14 @@ export function timeAgo(iso:string,now:Date=new Date()):string{
   return dayLabel(todayAms(new Date(iso)),todayAms(now));
 }
 
+/** Horas sin cambios a partir de las que una tarea de Claude o ChatGPT se marca «¿Sigue abierta?». */
+export const STALE_HOURS=24;
+/** Tarea de una IA, abierta y sin ningún cambio en STALE_HOURS: probablemente se terminó y nadie la cerró. */
+export function isStale(t:Pick<Task,"assignee"|"status"|"archived_at"|"updated_at">,now:Date=new Date()):boolean{
+  if(t.assignee==="renzo"||t.status==="done"||t.archived_at)return false;
+  return now.getTime()-new Date(t.updated_at).getTime()>=STALE_HOURS*3600_000;
+}
+
 /** Orden de trabajo: abiertas primero; dentro, vencidas, prioridad, fecha y lo más reciente. */
 export function sortTasks(list:Task[],today=todayAms()):Task[]{
   const rank=(t:Task)=>t.status==="done"?1:0;
