@@ -14,7 +14,7 @@ const PRODUCTION_HOSTS=new Set([
   // Rise Academy (app independiente de estudio, mismo backend de producción)
   "rise-academy.vercel.app","rise-academy-renzojesus99-1996.vercel.app",
   // Rise Desk (tareas y feed compartidos con Claude y ChatGPT, mismo backend de producción)
-  "rise-desk.vercel.app","rise-desk-renzojesus99-1996.vercel.app"
+  "rise-desk-pi.vercel.app","rise-desk-renzojesus99-1996.vercel.app"
 ]);
 const STAGING_HOSTS=new Set([
   "rise-hub-nocturne-qa.vercel.app",

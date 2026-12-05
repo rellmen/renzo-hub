@@ -26,7 +26,7 @@ Lógica pura en `src/lib/desk.ts` (tests en `desk.test.ts`).
 
 ## Entornos
 
-- Proyecto Vercel previsto `rise-desk` (raíz `apps/rise-desk`), dominio `rise-desk.vercel.app` → producción. Previews `rise-desk-*.vercel.app` → staging
+- Proyecto Vercel `rise-desk` (`prj_zsAyPQ61cMW5GSbV29tu7jqtDCq9`, raíz `apps/rise-desk`), creado el 05-12-2026. Dominio de producción `rise-desk-pi.vercel.app` (`rise-desk.vercel.app` pertenece a otra cuenta). Previews `rise-desk-*.vercel.app` → staging
   (`nocturne-environment.mjs`). Variables: `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` del entorno.
 
 ## Comandos
