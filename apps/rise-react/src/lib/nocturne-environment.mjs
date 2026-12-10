@@ -11,8 +11,9 @@ const PRODUCTION_HOSTS=new Set([
   "rise-hub-classic-renzojesus99-1996.vercel.app",
   // My Finance (app independiente, mismo backend de producción)
   "rise-my-finance.vercel.app","rise-my-finance-renzojesus99-1996.vercel.app",
-  // Rise Academy (app independiente de estudio, mismo backend de producción)
-  "rise-academy.vercel.app","rise-academy-renzojesus99-1996.vercel.app"
+  // Rise Academy (app independiente de estudio, mismo backend de producción).
+  // rise-academy.vercel.app es de otra cuenta de Vercel: no se usa. Dominio público asignado por Vercel: rise-academy-five.
+  "rise-academy-five.vercel.app","rise-academy-renzojesus99-1996.vercel.app"
 ]);
 const STAGING_HOSTS=new Set([
   "rise-hub-nocturne-qa.vercel.app",
