@@ -2,7 +2,7 @@
 // Mismo entorno que la Rise abierta: producción abre producción y staging/previews abren staging.
 import {backendEnvironmentForHost} from "./nocturne-environment.mjs";
 
-export const ACADEMY_PRODUCTION_URL="https://rise-academy.vercel.app";
+export const ACADEMY_PRODUCTION_URL="https://rise-academy-five.vercel.app";
 export const ACADEMY_STAGING_URL="https://rise-academy-git-staging-renzojesus99-1996.vercel.app";
 
 /** Traduce una ruta antigua de Rise (/academy, /academia, /aprender) a la pantalla equivalente de Rise Academy. */

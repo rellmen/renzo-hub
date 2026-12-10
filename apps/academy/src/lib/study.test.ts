@@ -11,14 +11,16 @@ const NOW=new Date(2026,11,2,12,0,0);
 
 describe("aislamiento de entornos de Rise Academy",()=>{
   it("producción solo en sus dominios; cualquier preview es staging",()=>{
-    expect(backendEnvironmentForHost("rise-academy.vercel.app")).toBe("production");
+    expect(backendEnvironmentForHost("rise-academy-five.vercel.app")).toBe("production");
+    // rise-academy.vercel.app es de otra cuenta: nunca producción (cae en el patrón de previews o en nada).
+    expect(backendEnvironmentForHost("rise-academy.vercel.app")).not.toBe("production");
     expect(backendEnvironmentForHost("rise-academy-renzojesus99-1996.vercel.app")).toBe("production");
     expect(backendEnvironmentForHost("rise-academy-git-feature-x-renzojesus99-1996.vercel.app")).toBe("staging");
     expect(backendEnvironmentForHost("rise-academy-abc123-renzojesus99-1996.vercel.app")).toBe("staging");
   });
   it("una preview no puede conectarse a producción, ni producción a staging",()=>{
     expect(()=>verifyNocturneBackendIsolation({supabaseUrl:SUPABASE_PRODUCTION_URL,publishableKey:key},{hostname:"rise-academy-git-x-renzojesus99-1996.vercel.app"})).toThrow();
-    expect(()=>verifyNocturneBackendIsolation({supabaseUrl:SUPABASE_STAGING_URL,publishableKey:key},{hostname:"rise-academy.vercel.app"})).toThrow();
+    expect(()=>verifyNocturneBackendIsolation({supabaseUrl:SUPABASE_STAGING_URL,publishableKey:key},{hostname:"rise-academy-five.vercel.app"})).toThrow();
   });
 });
 
